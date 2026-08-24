@@ -24,30 +24,73 @@ function createService(
   averageServiceTime,
   callback
 ) {
-  const query = `
+  db.beginTransaction((error) => {
+    if (error) {
+      callback(error, null);
+      return;
+    }
+
+    const serviceQuery = `
       INSERT INTO services
       (business_id, name, description, average_service_time)
       VALUES (?, ?, ?, ?)
     `;
 
-  db.query(
-    query,
-    [businessId, name, description || null, averageServiceTime],
-    (error, result) => {
-      if (error) {
-        callback(error, null);
-        return;
-      }
+    db.query(
+      serviceQuery,
+      [businessId, name, description || null, averageServiceTime],
+      (error, result) => {
+        if (error) {
+          return db.rollback(() => {
+            callback(error, null);
+          });
+        }
 
-      callback(null, {
-        id: result.insertId,
-        business_id: businessId,
-        name,
-        description: description || null,
-        average_service_time: averageServiceTime,
-      });
-    }
-  );
+        const serviceId = result.insertId;
+
+        const queueQuery = `
+          INSERT INTO queues
+          (business_id, service_id, status)
+          VALUES (?, ?, 'OPEN')
+        `;
+
+        db.query(
+          queueQuery,
+          [businessId, serviceId],
+          (error, queueResult) => {
+            if (error) {
+              return db.rollback(() => {
+                callback(error, null);
+              });
+            }
+
+            db.commit((error) => {
+              if (error) {
+                return db.rollback(() => {
+                  callback(error, null);
+                });
+              }
+
+              callback(null, {
+                id: serviceId,
+                business_id: Number(businessId),
+                name,
+                description: description || null,
+                average_service_time: averageServiceTime,
+                queue: {
+                  id: queueResult.insertId,
+                  business_id: Number(businessId),
+                  service_id: serviceId,
+                  status: 'OPEN',
+                  current_token: null,
+                },
+              });
+            });
+          }
+        );
+      }
+    );
+  });
 }
 
 function updateService(

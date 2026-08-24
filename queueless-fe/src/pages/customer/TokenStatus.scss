@@ -291,3 +291,27 @@
     }
   }
 }
+
+.token-card {
+  &__live {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    color: #15803d;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+
+  &__live span:last-child {
+    color: #888;
+    font-weight: 400;
+  }
+}

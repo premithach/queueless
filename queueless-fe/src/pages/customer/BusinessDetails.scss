@@ -70,7 +70,9 @@
   }
 }
 
-/* Already joined notification */
+/* =========================================================
+   Already Joined Notification
+   ========================================================= */
 
 .already-joined {
   display: flex;
@@ -148,7 +150,9 @@
   }
 }
 
-/* Active queues */
+/* =========================================================
+   Active Queues
+   ========================================================= */
 
 .active-queues {
   margin-bottom: 32px;
@@ -282,7 +286,9 @@
   }
 }
 
-/* Services */
+/* =========================================================
+   Services
+   ========================================================= */
 
 .services-section {
   &__header {
@@ -333,7 +339,9 @@
   gap: 16px;
 }
 
-/* Service card */
+/* =========================================================
+   Service Card
+   ========================================================= */
 
 .service-card {
   padding: 24px;
@@ -426,23 +434,27 @@
       color: #6b7280;
       cursor: not-allowed;
     }
+
+    &--joined {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #2563eb;
+
+      &:hover {
+        background: #dbeafe;
+      }
+    }
   }
 }
 
-/* Queue status */
+/* =========================================================
+   Queue Status
+   ========================================================= */
 
 .queue-status {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-
-  &--joined {
-    color: #1d4ed8;
-
-    .queue-status__dot {
-      background: #2563eb;
-    }
-  }
 
   &__dot {
     width: 9px;
@@ -461,6 +473,18 @@
     margin: 4px 0 0;
     color: #777;
     font-size: 13px;
+  }
+
+  &--joined {
+    color: #1d4ed8;
+
+    .queue-status__dot {
+      background: #2563eb;
+    }
+
+    strong {
+      color: #1d4ed8;
+    }
   }
 
   &--open {
@@ -488,14 +512,18 @@
   }
 }
 
-/* Old unavailable text, if still used elsewhere */
+/* =========================================================
+   Old unavailable text
+   ========================================================= */
 
 .queue-unavailable {
   color: #999;
   font-size: 13px;
 }
 
-/* Responsive */
+/* =========================================================
+   Responsive
+   ========================================================= */
 
 @media (max-width: 700px) {
   .business-details {
@@ -563,6 +591,18 @@
 
     &__button {
       width: 100%;
+    }
+
+    &__stats {
+      display: flex;
+      gap: 12px;
+      margin: 6px 0;
+
+      span {
+        color: #666;
+        font-size: 12px;
+        font-weight: 500;
+      }
     }
   }
 }

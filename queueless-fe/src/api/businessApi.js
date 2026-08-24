@@ -243,25 +243,18 @@ export const getServiceQueue = async (serviceId) => {
 };
 
 export async function getBusinessCategories() {
-  const response = await fetch(
-    `${API_BASE_URL}/businesses/categories`
-  );
+  const response = await fetch(`${API_BASE_URL}/businesses/categories`);
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || 'Failed to fetch business categories'
-    );
+    throw new Error(data.message || 'Failed to fetch business categories');
   }
 
   return data;
 }
 
-export const createBusinessService = async (
-  businessId,
-  serviceData
-) => {
+export const createBusinessService = async (businessId, serviceData) => {
   const response = await fetch(
     `${API_BASE_URL}/businesses/${businessId}/services`,
     {
@@ -277,46 +270,64 @@ export const createBusinessService = async (
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || 'Failed to create service'
-    );
+    throw new Error(data.message || 'Failed to create service');
   }
 
   return data;
 };
 
-export const updateBusinessService = async (
-  serviceId,
-  serviceData
-) => {
-  const response = await fetch(
-    `${API_BASE_URL}/services/${serviceId}`,
-    {
-      method: 'PATCH',
-      headers: {
-        ...getAuthHeaders(),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(serviceData),
-    }
-  );
+export const updateBusinessService = async (serviceId, serviceData) => {
+  const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+    method: 'PATCH',
+    headers: {
+      ...getAuthHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(serviceData),
+  });
 
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || 'Failed to update service'
-    );
+    throw new Error(data.message || 'Failed to update service');
   }
 
   return data;
 };
 
 export const deleteBusinessService = async (serviceId) => {
+  const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to delete service');
+  }
+
+  return data;
+};
+
+export const getMyActiveQueues = async () => {
+  const response = await fetch(`${API_BASE_URL}/users/me/active-queues`, {
+    headers: getAuthHeaders(),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch active queues');
+  }
+
+  return data;
+};
+
+export const getTokenStatus = async (queueId, tokenId) => {
   const response = await fetch(
-    `${API_BASE_URL}/services/${serviceId}`,
+    `${API_BASE_URL}/queues/${queueId}/tokens/${tokenId}/status`,
     {
-      method: 'DELETE',
       headers: getAuthHeaders(),
     }
   );
@@ -324,9 +335,7 @@ export const deleteBusinessService = async (serviceId) => {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      data.message || 'Failed to delete service'
-    );
+    throw new Error(data.message || 'Failed to fetch token status');
   }
 
   return data;

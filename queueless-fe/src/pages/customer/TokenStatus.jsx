@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 
 import { getTokenStatus, cancelToken } from '../../api/queueApi';
 
+import BackButton from '../../components/common/BackButton';
+
 import './TokenStatus.scss';
 
 const TokenStatus = () => {
@@ -12,6 +14,7 @@ const TokenStatus = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -31,10 +34,9 @@ const TokenStatus = () => {
 
         setToken(data);
         setError('');
+        setLastUpdated(new Date());
 
-        /*
-         * Keep polling only while the token is active.
-         */
+        // Stop polling once the token is no longer active.
         if (data.status !== 'WAITING' && data.status !== 'SERVING') {
           clearInterval(intervalId);
         }
@@ -49,11 +51,13 @@ const TokenStatus = () => {
       }
     };
 
+    // Load immediately when the page opens.
     loadTokenStatus(true);
 
+    // Refresh every 5 seconds.
     intervalId = setInterval(() => {
       loadTokenStatus(false);
-    }, 10000);
+    }, 5000);
 
     return () => {
       isMounted = false;
@@ -74,6 +78,8 @@ const TokenStatus = () => {
         business_name: previousToken?.business_name,
         service_name: previousToken?.service_name,
       }));
+
+      setLastUpdated(new Date());
     } catch (error) {
       setError(error.message);
     } finally {
@@ -84,7 +90,11 @@ const TokenStatus = () => {
   if (loading) {
     return (
       <div className="token-status">
-        <div className="token-status__message">Loading token status...</div>
+        <BackButton label="Back to Business Details" />
+
+        <div className="token-status__message">
+          Loading token status...
+        </div>
       </div>
     );
   }
@@ -92,6 +102,8 @@ const TokenStatus = () => {
   if (error && !token) {
     return (
       <div className="token-status">
+        <BackButton label="Back to Business Details" />
+
         <div className="token-status__error">{error}</div>
       </div>
     );
@@ -100,28 +112,44 @@ const TokenStatus = () => {
   if (!token) {
     return (
       <div className="token-status">
-        <div className="token-status__message">Token not found.</div>
+        <BackButton label="Back to Business Details" />
+
+        <div className="token-status__message">
+          Token not found.
+        </div>
       </div>
     );
   }
 
   const statusClass = token.status.toLowerCase();
 
+  const isActive =
+    token.status === 'WAITING' ||
+    token.status === 'SERVING';
+
   return (
     <div className="token-status">
+      <BackButton label="Back to Business Details" />
+
       <div className="token-status__header">
         <p className="token-status__eyebrow">YOUR QUEUE</p>
 
         <h1>{token.business_name}</h1>
 
-        <p className="token-status__service">{token.service_name}</p>
+        <p className="token-status__service">
+          {token.service_name}
+        </p>
 
         <p className="token-status__description">
           Track your position and estimated waiting time.
         </p>
       </div>
 
-      {error && <div className="token-status__error">{error}</div>}
+      {error && (
+        <div className="token-status__error">
+          {error}
+        </div>
+      )}
 
       <section className="token-card">
         <div className="token-card__top">
@@ -140,10 +168,26 @@ const TokenStatus = () => {
           </span>
         </div>
 
+        {isActive && (
+          <div className="token-card__live">
+            <span className="token-card__live-dot" />
+
+            <span>Live</span>
+
+            {lastUpdated && (
+              <span>
+                Updated at {lastUpdated.toLocaleTimeString()}
+              </span>
+            )}
+          </div>
+        )}
+
         {token.status === 'WAITING' && (
           <>
             <div className="queue-position">
-              <span className="queue-position__label">People ahead</span>
+              <span className="queue-position__label">
+                People ahead
+              </span>
 
               <strong className="queue-position__value">
                 {token.people_ahead}
@@ -154,18 +198,25 @@ const TokenStatus = () => {
               <div className="stat-item">
                 <span>Estimated wait</span>
 
-                <strong>{token.estimated_wait_minutes} min</strong>
+                <strong>
+                  {token.estimated_wait_minutes} min
+                </strong>
               </div>
 
               <div className="stat-item">
                 <span>Average service time</span>
 
-                <strong>{token.average_service_time} min</strong>
+                <strong>
+                  {token.average_service_time} min
+                </strong>
               </div>
             </div>
 
             <div className="token-card__info">
-              <p>Please stay nearby. We'll notify you when it's your turn.</p>
+              <p>
+                Please stay nearby. We'll notify you when it's
+                your turn.
+              </p>
             </div>
 
             <button
@@ -174,7 +225,9 @@ const TokenStatus = () => {
               onClick={handleCancelToken}
               disabled={cancelling}
             >
-              {cancelling ? 'Leaving Queue...' : 'Leave Queue'}
+              {cancelling
+                ? 'Leaving Queue...'
+                : 'Leave Queue'}
             </button>
           </>
         )}
@@ -185,7 +238,9 @@ const TokenStatus = () => {
 
             <h2>It's your turn!</h2>
 
-            <p>Please proceed to the {token.service_name} counter.</p>
+            <p>
+              Please proceed to the {token.service_name} counter.
+            </p>
           </div>
         )}
 
@@ -195,7 +250,9 @@ const TokenStatus = () => {
 
             <h2>Service completed</h2>
 
-            <p>Your visit has been completed successfully.</p>
+            <p>
+              Your visit has been completed successfully.
+            </p>
           </div>
         )}
 
@@ -205,7 +262,9 @@ const TokenStatus = () => {
 
             <h2>Queue left</h2>
 
-            <p>You are no longer in this queue.</p>
+            <p>
+              You are no longer in this queue.
+            </p>
           </div>
         )}
 
@@ -215,7 +274,9 @@ const TokenStatus = () => {
 
             <h2>Token skipped</h2>
 
-            <p>This token was skipped by the business.</p>
+            <p>
+              This token was skipped by the business.
+            </p>
           </div>
         )}
       </section>

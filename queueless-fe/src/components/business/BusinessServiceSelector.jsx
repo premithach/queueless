@@ -10,7 +10,6 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
   const [services, setServices] = useState([]);
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [loading, setLoading] = useState(true);
-  const [queueLoading, setQueueLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -62,9 +61,6 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
     let isMounted = true;
 
     const loadServiceQueue = async () => {
-      setQueueLoading(true);
-      setError('');
-
       try {
         const queue = await getServiceQueue(selectedServiceId);
 
@@ -74,10 +70,6 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
       } catch (error) {
         if (isMounted) {
           setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setQueueLoading(false);
         }
       }
     };
@@ -89,96 +81,119 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
     };
   }, [selectedServiceId, onQueueChange]);
 
-  const handleServiceSelect = (serviceId) => {
-    setSelectedServiceId(String(serviceId));
+  const handleServiceChange = (event) => {
+    setSelectedServiceId(event.target.value);
+    setError('');
   };
 
   if (loading) {
     return (
-      <div className="business-service-selector">
-        <div className="business-service-selector__loading">
-          Loading services...
+      <div className="service-selector service-selector--loading">
+        <div className="service-selector__label">
+          SERVICES
         </div>
+
+        <p>Loading services...</p>
       </div>
     );
   }
 
-  if (error && services.length === 0) {
+  if (error) {
     return (
-      <div className="business-service-selector">
-        <div className="business-service-selector__error">{error}</div>
+      <div className="service-selector service-selector--error">
+        <div className="service-selector__label">
+          SERVICES
+        </div>
+
+        <p>{error}</p>
       </div>
     );
   }
+
+  if (services.length === 0) {
+    return (
+      <div className="service-selector service-selector--empty">
+        <div className="service-selector__label">
+          SERVICES
+        </div>
+
+        <h3>No services available</h3>
+
+        <p>
+          Add a service to start managing your queue.
+        </p>
+      </div>
+    );
+  }
+
+  const selectedService = services.find(
+    (service) => String(service.id) === selectedServiceId
+  );
 
   return (
-    <section className="business-service-selector">
-      <div className="business-service-selector__header">
+    <div className="service-selector">
+      <div className="service-selector__header">
         <div>
-          <p className="business-service-selector__eyebrow">QUEUE MANAGEMENT</p>
+          <p className="service-selector__eyebrow">
+            QUEUE MANAGEMENT
+          </p>
 
-          <h2>Select Service</h2>
+          <h2>Select a service</h2>
 
-          <p>Choose the service queue you want to manage.</p>
+          <p className="service-selector__description">
+            Choose which service queue you want to manage.
+          </p>
         </div>
 
-        <span className="business-service-selector__count">
-          {services.length} {services.length === 1 ? 'service' : 'services'}
+        <span className="service-selector__count">
+          {services.length}{' '}
+          {services.length === 1 ? 'service' : 'services'}
         </span>
       </div>
 
-      {error && <div className="business-service-selector__error">{error}</div>}
+      <div className="service-selector__control">
+        <label htmlFor="business-service">
+          Service
+        </label>
 
-      {services.length === 0 ? (
-        <div className="business-service-selector__empty">
-          No services available.
-        </div>
-      ) : (
-        <div className="business-service-selector__list">
-          {services.map((service) => {
-            const isSelected = String(service.id) === selectedServiceId;
+        <select
+          id="business-service"
+          value={selectedServiceId}
+          onChange={handleServiceChange}
+        >
+          {services.map((service) => (
+            <option key={service.id} value={service.id}>
+              {service.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
-            return (
-              <button
-                key={service.id}
-                type="button"
-                className={`service-selector-card ${
-                  isSelected ? 'service-selector-card--selected' : ''
-                }`}
-                onClick={() => handleServiceSelect(service.id)}
-              >
-                <div className="service-selector-card__icon">
-                  {service.name?.charAt(0)}
-                </div>
+      {selectedService && (
+        <div className="service-selector__selected">
+          <div className="service-selector__icon">
+            {selectedService.name
+              ?.charAt(0)
+              .toUpperCase()}
+          </div>
 
-                <div className="service-selector-card__content">
-                  <h3>{service.name}</h3>
+          <div className="service-selector__selected-info">
+            <strong>{selectedService.name}</strong>
 
-                  {service.description && <p>{service.description}</p>}
+            {selectedService.description && (
+              <p>{selectedService.description}</p>
+            )}
 
-                  {service.average_service_time && (
-                    <span>
-                      Average service time: {service.average_service_time}{' '}
-                      minutes
-                    </span>
-                  )}
-                </div>
-
-                <div className="service-selector-card__arrow">
-                  {isSelected ? '✓' : '›'}
-                </div>
-              </button>
-            );
-          })}
+            {selectedService.average_service_time && (
+              <span>
+                Average service time:{' '}
+                {selectedService.average_service_time} min
+              </span>
+            )}
+          </div>
         </div>
       )}
-
-      {queueLoading && (
-        <div className="business-service-selector__queue-loading">
-          Loading queue...
-        </div>
-      )}
-    </section>
+    </div>
   );
 };
 

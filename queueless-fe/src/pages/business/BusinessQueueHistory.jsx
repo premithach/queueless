@@ -4,6 +4,8 @@ import { getQueueHistory } from '../../api/businessApi';
 
 import BusinessServiceSelector from '../../components/business/BusinessServiceSelector';
 
+import BackButton from '../../components/common/BackButton';
+
 import './BusinessQueueHistory.scss';
 
 const BusinessQueueHistory = () => {
@@ -54,6 +56,8 @@ const BusinessQueueHistory = () => {
 
   return (
     <div className="business-history">
+      <BackButton label="Back to Business Queue" />
+
       <div className="history-header">
         <div>
           <p className="history-eyebrow">BUSINESS</p>

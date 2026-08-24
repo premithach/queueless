@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { getBusinessById, getBusinessServices } from '../../api/businessApi';
+import {
+  getBusinessById,
+  getBusinessServices,
+  getTokenStatus,
+} from '../../api/businessApi';
 
 import {
   getActiveQueueTokens,
   getQueueByService,
   joinQueue,
 } from '../../api/queueApi';
+
+import BackButton from '../../components/common/BackButton';
 
 import './BusinessDetails.scss';
 
@@ -18,23 +24,8 @@ const BusinessDetails = () => {
   const [business, setBusiness] = useState(null);
   const [services, setServices] = useState([]);
   const [queues, setQueues] = useState({});
-
-  /*
-   * Store active tokens by service_id.
-   *
-   * Example:
-   *
-   * {
-   *   8: {
-   *     id: 22,
-   *     queue_id: 8,
-   *     service_id: 8,
-   *     token_number: 1,
-   *     status: 'WAITING'
-   *   }
-   * }
-   */
   const [activeTokensByService, setActiveTokensByService] = useState({});
+  const [tokenStatuses, setTokenStatuses] = useState({});
 
   const [joiningServiceId, setJoiningServiceId] = useState(null);
 
@@ -64,7 +55,7 @@ const BusinessDetails = () => {
         setServices(servicesData);
 
         /*
-         * Only keep active tokens that belong
+         * Keep only active tokens belonging
          * to the current business.
          */
         const businessActiveTokens = activeQueueTokens.filter(
@@ -72,10 +63,10 @@ const BusinessDetails = () => {
         );
 
         /*
-         * Map by service_id, not queue_id.
+         * Map active tokens by service_id.
          *
-         * This matches the BE business rule:
-         * one active queue per service.
+         * This allows us to quickly check whether
+         * the customer is already in a particular service queue.
          */
         const activeTokenMap = {};
 
@@ -86,7 +77,7 @@ const BusinessDetails = () => {
         setActiveTokensByService(activeTokenMap);
 
         /*
-         * Fetch queues for all services.
+         * Fetch queue information for every service.
          */
         const queueResults = await Promise.all(
           servicesData.map(async (service) => {
@@ -135,6 +126,61 @@ const BusinessDetails = () => {
     };
   }, [id]);
 
+  useEffect(() => {
+    const activeTokens = Object.values(activeTokensByService);
+
+    if (activeTokens.length === 0) {
+      setTokenStatuses({});
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadTokenStatuses = async () => {
+      try {
+        const results = await Promise.all(
+          activeTokens.map(async (token) => {
+            try {
+              const status = await getTokenStatus(token.queue_id, token.id);
+
+              return {
+                tokenId: token.id,
+                status,
+              };
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        const statusMap = {};
+
+        results.forEach((result) => {
+          if (result) {
+            statusMap[result.tokenId] = result.status;
+          }
+        });
+
+        setTokenStatuses(statusMap);
+      } catch {
+        // Keep existing token information if refresh fails.
+      }
+    };
+
+    loadTokenStatuses();
+
+    const intervalId = setInterval(loadTokenStatuses, 10000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [activeTokensByService]);
+
   const handleJoinQueue = async (serviceId) => {
     const queue = queues[serviceId];
 
@@ -146,12 +192,14 @@ const BusinessDetails = () => {
     /*
      * Frontend protection.
      *
-     * The BE is still the final authority.
+     * If the customer is already in this service,
+     * directly open their token page.
      */
     const existingToken = activeTokensByService[serviceId];
 
     if (existingToken) {
       navigate(`/queues/${existingToken.queue_id}/token/${existingToken.id}`);
+
       return;
     }
 
@@ -162,17 +210,18 @@ const BusinessDetails = () => {
       const result = await joinQueue(queue.id);
 
       /*
-       * New join.
+       * New queue join.
        */
       if (result.status === 'JOINED') {
         navigate(`/queues/${queue.id}/token/${result.token.id}`);
+
         return;
       }
 
       /*
-       * Safety for stale frontend data / race condition.
+       * Safety net in case the frontend data is stale.
        *
-       * BE says the customer is already in this service.
+       * Backend says customer already joined.
        */
       if (result.status === 'ALREADY_JOINED') {
         setActiveTokensByService((previous) => ({
@@ -196,7 +245,9 @@ const BusinessDetails = () => {
   if (loading) {
     return (
       <div className="business-details">
-        <p>Loading business...</p>
+        <BackButton label="Back to Businesses" />
+
+        <div className="business-details__message">Loading business...</div>
       </div>
     );
   }
@@ -204,6 +255,8 @@ const BusinessDetails = () => {
   if (error && !business) {
     return (
       <div className="business-details">
+        <BackButton label="Back to Businesses" />
+
         <div className="business-details__error">{error}</div>
       </div>
     );
@@ -212,21 +265,25 @@ const BusinessDetails = () => {
   if (!business) {
     return (
       <div className="business-details">
-        <p>Business not found.</p>
+        <BackButton label="Back to Businesses" />
+
+        <div className="business-details__message">Business not found.</div>
       </div>
     );
   }
 
   /*
-   * Active queues for THIS business.
+   * Active queues for this business.
    */
   const businessActiveTokens = Object.values(activeTokensByService);
 
   return (
     <div className="business-details">
+      <BackButton label="Back to Businesses" />
+
       <header className="business-details__header">
         <div className="business-details__business-icon">
-          {business.name?.charAt(0)}
+          {business.name?.charAt(0).toUpperCase()}
         </div>
 
         <div>
@@ -234,68 +291,64 @@ const BusinessDetails = () => {
 
           <h1>{business.name}</h1>
 
-          <p className="business-details__category">{business.category}</p>
+          {business.category && (
+            <p className="business-details__category">{business.category}</p>
+          )}
 
-          <p className="business-details__address">{business.address}</p>
+          {business.address && (
+            <p className="business-details__address">{business.address}</p>
+          )}
         </div>
       </header>
 
       {error && <div className="business-details__error">{error}</div>}
 
       {/*
-        ============================
-        ACTIVE QUEUES
-        ============================
-      */}
-      {businessActiveTokens.length > 0 && (
-        <section className="active-queues">
-          <div className="active-queues__header">
-            <div>
-              <p className="active-queues__eyebrow">YOUR QUEUES</p>
+       * ============================
+       * ACTIVE QUEUES
+       * ============================
+       */}
+      {businessActiveTokens.map((token) => {
+        const liveStatus = tokenStatuses[token.id];
 
-              <h2>Active Queues</h2>
+        return (
+          <div key={token.id} className="active-queue-card">
+            <div className="active-queue-card__info">
+              <span className="active-queue-card__check">✓</span>
 
-              <p>You are currently waiting in these queues.</p>
-            </div>
+              <div>
+                <h3>{token.service_name}</h3>
 
-            <span className="active-queues__count">
-              {businessActiveTokens.length}
-            </span>
-          </div>
+                <p>Token #{liveStatus?.token_number || token.token_number}</p>
 
-          <div className="active-queues__list">
-            {businessActiveTokens.map((token) => (
-              <div key={token.id} className="active-queue-card">
-                <div className="active-queue-card__info">
-                  <span className="active-queue-card__check">✓</span>
+                <div className="active-queue-card__stats">
+                  <span>{liveStatus?.people_ahead ?? 0} people ahead</span>
 
-                  <div>
-                    <h3>{token.service_name}</h3>
-
-                    <p>Token #{token.token_number}</p>
-
-                    <span>{token.status}</span>
-                  </div>
+                  <span>
+                    {liveStatus?.estimated_wait_minutes ?? 0} min wait
+                  </span>
                 </div>
 
-                <button
-                  type="button"
-                  className="active-queue-card__button"
-                  onClick={() => handleViewToken(token)}
-                >
-                  View Token
-                </button>
+                <span>{liveStatus?.status || token.status}</span>
               </div>
-            ))}
+            </div>
+
+            <button
+              type="button"
+              className="active-queue-card__button"
+              onClick={() => handleViewToken(token)}
+            >
+              View Token
+            </button>
           </div>
-        </section>
-      )}
+        );
+      })}
 
       {/*
-        ============================
-        SERVICES
-        ============================
-      */}
+       * ============================
+       * SERVICES
+       * ============================
+       */}
       <section className="services-section">
         <div className="services-section__header">
           <div>
@@ -337,13 +390,13 @@ const BusinessDetails = () => {
                 >
                   <div className="service-card__top">
                     <div className="service-card__icon">
-                      {service.name?.charAt(0)}
+                      {service.name?.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="service-card__info">
                       <h3>{service.name}</h3>
 
-                      <p>{service.description}</p>
+                      {service.description && <p>{service.description}</p>}
 
                       <span>
                         Average service time: {service.average_service_time}{' '}
@@ -374,7 +427,8 @@ const BusinessDetails = () => {
                             <strong>Already in queue</strong>
 
                             <p>
-                              Token #{activeToken.token_number} ·{' '}
+                              Token #{activeToken.token_number}
+                              {' · '}
                               {activeToken.status}
                             </p>
                           </div>

@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import {
-  registerCustomer,
-  registerBusiness,
-} from '../../api/authApi';
+import { registerCustomer, registerBusiness } from '../../api/authApi';
 
 import { getBusinessCategories } from '../../api/businessApi';
 
@@ -60,8 +57,7 @@ const Register = () => {
         if (data.length > 0) {
           setFormData((current) => ({
             ...current,
-            category:
-              current.category || data[0].name,
+            category: current.category || data[0].name,
           }));
         }
       } catch (error) {
@@ -112,9 +108,7 @@ const Register = () => {
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      setLocationError(
-        'Location is not supported by your browser.'
-      );
+      setLocationError('Location is not supported by your browser.');
       return;
     }
 
@@ -169,9 +163,7 @@ const Register = () => {
       !formData.latitude &&
       !formData.longitude
     ) {
-      setError(
-        'Please provide your business location before registering.'
-      );
+      setError('Please provide your business location before registering.');
       return;
     }
 
@@ -223,9 +215,7 @@ const Register = () => {
 
           <h1>Create your account</h1>
 
-          <p>
-            Choose how you want to use QueueLess.
-          </p>
+          <p>Choose how you want to use QueueLess.</p>
         </div>
 
         <div className="account-type">
@@ -236,15 +226,11 @@ const Register = () => {
                 ? 'account-type__option account-type__option--active'
                 : 'account-type__option'
             }
-            onClick={() =>
-              handleAccountTypeChange('CUSTOMER')
-            }
+            onClick={() => handleAccountTypeChange('CUSTOMER')}
           >
             <strong>Customer</strong>
 
-            <span>
-              Join queues and track your token
-            </span>
+            <span>Join queues and track your token</span>
           </button>
 
           <button
@@ -254,22 +240,15 @@ const Register = () => {
                 ? 'account-type__option account-type__option--active'
                 : 'account-type__option'
             }
-            onClick={() =>
-              handleAccountTypeChange('BUSINESS')
-            }
+            onClick={() => handleAccountTypeChange('BUSINESS')}
           >
             <strong>Business</strong>
 
-            <span>
-              Manage services and queues
-            </span>
+            <span>Manage services and queues</span>
           </button>
         </div>
 
-        <form
-          className="register-form"
-          onSubmit={handleSubmit}
-        >
+        <form className="register-form" onSubmit={handleSubmit}>
           <div className="register-form__section">
             <h2>
               {accountType === 'CUSTOMER'
@@ -279,9 +258,7 @@ const Register = () => {
 
             <div className="form-field">
               <label htmlFor="name">
-                {accountType === 'CUSTOMER'
-                  ? 'Name'
-                  : 'Your name'}
+                {accountType === 'CUSTOMER' ? 'Name' : 'Your name'}
               </label>
 
               <input
@@ -300,9 +277,7 @@ const Register = () => {
             </div>
 
             <div className="form-field">
-              <label htmlFor="email">
-                Email
-              </label>
+              <label htmlFor="email">Email</label>
 
               <input
                 id="email"
@@ -317,9 +292,7 @@ const Register = () => {
 
             <div className="form-row">
               <div className="form-field">
-                <label htmlFor="password">
-                  Password
-                </label>
+                <label htmlFor="password">Password</label>
 
                 <input
                   id="password"
@@ -333,9 +306,7 @@ const Register = () => {
               </div>
 
               <div className="form-field">
-                <label htmlFor="confirmPassword">
-                  Confirm password
-                </label>
+                <label htmlFor="confirmPassword">Confirm password</label>
 
                 <input
                   id="confirmPassword"
@@ -355,9 +326,7 @@ const Register = () => {
               <h2>Business details</h2>
 
               <div className="form-field">
-                <label htmlFor="businessName">
-                  Business name
-                </label>
+                <label htmlFor="businessName">Business name</label>
 
                 <input
                   id="businessName"
@@ -371,9 +340,7 @@ const Register = () => {
               </div>
 
               <div className="form-field">
-                <label htmlFor="category">
-                  Business category
-                </label>
+                <label htmlFor="category">Business category</label>
 
                 <select
                   id="category"
@@ -390,10 +357,7 @@ const Register = () => {
                   </option>
 
                   {categories.map((category) => (
-                    <option
-                      key={category.id}
-                      value={category.name}
-                    >
+                    <option key={category.id} value={category.name}>
                       {category.name}
                     </option>
                   ))}
@@ -401,9 +365,7 @@ const Register = () => {
               </div>
 
               <div className="form-field">
-                <label htmlFor="address">
-                  Business address
-                </label>
+                <label htmlFor="address">Business address</label>
 
                 <textarea
                   id="address"
@@ -418,14 +380,11 @@ const Register = () => {
 
               <div className="location-field">
                 <div className="location-field__content">
-                  <label>
-                    Business location
-                  </label>
+                  <label>Business location</label>
 
                   <p>
-                    Use your current location so
-                    customers can find your business
-                    nearby.
+                    Use your current location so customers can find your
+                    business nearby.
                   </p>
                 </div>
 
@@ -440,41 +399,26 @@ const Register = () => {
                 </button>
 
                 {locationError && (
-                  <span className="location-field__error">
-                    {locationError}
-                  </span>
+                  <span className="location-field__error">{locationError}</span>
                 )}
 
-                {formData.latitude &&
-                  formData.longitude && (
-                    <span className="location-field__success">
-                      ✓ Location detected
-                    </span>
-                  )}
+                {formData.latitude && formData.longitude && (
+                  <span className="location-field__success">
+                    ✓ Location detected
+                  </span>
+                )}
               </div>
             </div>
           )}
 
-          {error && (
-            <div className="register-form__error">
-              {error}
-            </div>
-          )}
+          {error && <div className="register-form__error">{error}</div>}
 
-          {success && (
-            <div className="register-form__success">
-              {success}
-            </div>
-          )}
+          {success && <div className="register-form__success">{success}</div>}
 
           <button
             type="submit"
             className="register-form__submit"
-            disabled={
-              loading ||
-              loadingCategories ||
-              gettingLocation
-            }
+            disabled={loading || loadingCategories || gettingLocation}
           >
             {loading
               ? 'Creating account...'
@@ -485,14 +429,9 @@ const Register = () => {
         </form>
 
         <div className="register__login">
-          <span>
-            Already have an account?
-          </span>
+          <span>Already have an account?</span>
 
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-          >
+          <button type="button" onClick={() => navigate('/login')}>
             Login
           </button>
         </div>

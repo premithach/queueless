@@ -4,6 +4,8 @@ import { getQueueStatistics } from '../../api/businessApi';
 
 import BusinessServiceSelector from '../../components/business/BusinessServiceSelector';
 
+import BackButton from '../../components/common/BackButton';
+
 import './BusinessStatistics.scss';
 
 const BusinessStatistics = () => {
@@ -54,6 +56,7 @@ const BusinessStatistics = () => {
 
   return (
     <div className="business-statistics">
+      <BackButton label="Back to Dashboard" />
       <div className="statistics-header">
         <div>
           <p className="statistics-eyebrow">BUSINESS</p>
