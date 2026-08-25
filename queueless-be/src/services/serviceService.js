@@ -30,45 +30,51 @@ function createService(
       return;
     }
 
-    const serviceQuery = `
+    const createServiceQuery = `
       INSERT INTO services
       (business_id, name, description, average_service_time)
       VALUES (?, ?, ?, ?)
     `;
 
     db.query(
-      serviceQuery,
+      createServiceQuery,
       [businessId, name, description || null, averageServiceTime],
-      (error, result) => {
+      (error, serviceResult) => {
         if (error) {
-          return db.rollback(() => {
+          db.rollback(() => {
             callback(error, null);
           });
+
+          return;
         }
 
-        const serviceId = result.insertId;
+        const serviceId = serviceResult.insertId;
 
-        const queueQuery = `
+        const createQueueQuery = `
           INSERT INTO queues
           (business_id, service_id, status)
           VALUES (?, ?, 'OPEN')
         `;
 
         db.query(
-          queueQuery,
+          createQueueQuery,
           [businessId, serviceId],
           (error, queueResult) => {
             if (error) {
-              return db.rollback(() => {
+              db.rollback(() => {
                 callback(error, null);
               });
+
+              return;
             }
 
             db.commit((error) => {
               if (error) {
-                return db.rollback(() => {
+                db.rollback(() => {
                   callback(error, null);
                 });
+
+                return;
               }
 
               callback(null, {

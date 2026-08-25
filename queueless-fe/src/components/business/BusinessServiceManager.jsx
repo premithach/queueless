@@ -11,16 +11,12 @@ import { getAuth } from '../../utils/auth';
 
 import './BusinessServiceManager.scss';
 
-const BusinessServiceManager = ({ onServicesChange }) => {
+const BusinessServiceManager = ({ onServiceCreated }) => {
   const [services, setServices] = useState([]);
-
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
   const [error, setError] = useState('');
-
   const [showForm, setShowForm] = useState(false);
-
   const [editingService, setEditingService] = useState(null);
 
   const [form, setForm] = useState({
@@ -44,10 +40,6 @@ const BusinessServiceManager = ({ onServicesChange }) => {
       const data = await getBusinessServices(businessId);
 
       setServices(data);
-
-      if (onServicesChange) {
-        onServicesChange(data);
-      }
     } catch (error) {
       setError(error.message);
     } finally {
@@ -89,21 +81,38 @@ const BusinessServiceManager = ({ onServicesChange }) => {
       const auth = getAuth();
       const businessId = auth?.business_id;
 
+      if (!businessId) {
+        throw new Error('Business information not found');
+      }
+
       const serviceData = {
         name: form.name.trim(),
         description: form.description.trim(),
         average_service_time: Number(form.average_service_time),
       };
 
+      let createdService = null;
+
       if (editingService) {
-        await updateBusinessService(editingService.id, serviceData);
+        await updateBusinessService(
+          editingService.id,
+          serviceData
+        );
       } else {
-        await createBusinessService(businessId, serviceData);
+        createdService = await createBusinessService(
+          businessId,
+          serviceData
+        );
       }
 
       await loadServices();
 
       resetForm();
+
+      // Tell BusinessQueue that a new service was created.
+      if (createdService) {
+        onServiceCreated?.(createdService);
+      }
     } catch (error) {
       setError(error.message);
     } finally {
@@ -117,7 +126,8 @@ const BusinessServiceManager = ({ onServicesChange }) => {
     setForm({
       name: service.name || '',
       description: service.description || '',
-      average_service_time: service.average_service_time || '',
+      average_service_time:
+        service.average_service_time || '',
     });
 
     setShowForm(true);
@@ -149,7 +159,9 @@ const BusinessServiceManager = ({ onServicesChange }) => {
       <section className="service-manager">
         <div className="service-manager__header">
           <div>
-            <p className="service-manager__eyebrow">SERVICES</p>
+            <p className="service-manager__eyebrow">
+              SERVICES
+            </p>
 
             <h2>Manage Services</h2>
           </div>
@@ -164,11 +176,15 @@ const BusinessServiceManager = ({ onServicesChange }) => {
     <section className="service-manager">
       <div className="service-manager__header">
         <div>
-          <p className="service-manager__eyebrow">SERVICES</p>
+          <p className="service-manager__eyebrow">
+            SERVICES
+          </p>
 
           <h2>Manage Services</h2>
 
-          <p>Manage the services offered by your business.</p>
+          <p>
+            Manage the services offered by your business.
+          </p>
         </div>
 
         <button
@@ -191,24 +207,38 @@ const BusinessServiceManager = ({ onServicesChange }) => {
         </button>
       </div>
 
-      {error && <div className="service-manager__error">{error}</div>}
+      {error && (
+        <div className="service-manager__error">
+          {error}
+        </div>
+      )}
 
       {showForm && (
-        <form className="service-form" onSubmit={handleSubmit}>
+        <form
+          className="service-form"
+          onSubmit={handleSubmit}
+        >
           <div className="service-form__header">
-            <h3>{editingService ? 'Edit Service' : 'Add Service'}</h3>
+            <h3>
+              {editingService
+                ? 'Edit Service'
+                : 'Add Service'}
+            </h3>
 
             <button
               type="button"
               onClick={resetForm}
               className="service-form__close"
+              disabled={saving}
             >
               ×
             </button>
           </div>
 
           <div className="service-form__field">
-            <label htmlFor="service-name">Service name</label>
+            <label htmlFor="service-name">
+              Service name
+            </label>
 
             <input
               id="service-name"
@@ -221,7 +251,9 @@ const BusinessServiceManager = ({ onServicesChange }) => {
           </div>
 
           <div className="service-form__field">
-            <label htmlFor="service-description">Description</label>
+            <label htmlFor="service-description">
+              Description
+            </label>
 
             <textarea
               id="service-description"
@@ -234,7 +266,9 @@ const BusinessServiceManager = ({ onServicesChange }) => {
           </div>
 
           <div className="service-form__field">
-            <label htmlFor="average-service-time">Average service time</label>
+            <label htmlFor="average-service-time">
+              Average service time
+            </label>
 
             <div className="service-form__time">
               <input
@@ -253,11 +287,18 @@ const BusinessServiceManager = ({ onServicesChange }) => {
           </div>
 
           <div className="service-form__actions">
-            <button type="button" onClick={resetForm} disabled={saving}>
+            <button
+              type="button"
+              onClick={resetForm}
+              disabled={saving}
+            >
               Cancel
             </button>
 
-            <button type="submit" disabled={saving}>
+            <button
+              type="submit"
+              disabled={saving}
+            >
               {saving
                 ? 'Saving...'
                 : editingService
@@ -272,33 +313,51 @@ const BusinessServiceManager = ({ onServicesChange }) => {
         <div className="service-manager__empty">
           <h3>No services yet</h3>
 
-          <p>Add the first service offered by your business.</p>
+          <p>
+            Add the first service offered by your business.
+          </p>
         </div>
       ) : (
         <div className="service-manager__list">
           {services.map((service) => (
-            <article key={service.id} className="managed-service">
+            <article
+              key={service.id}
+              className="managed-service"
+            >
               <div className="managed-service__icon">
-                {service.name?.charAt(0).toUpperCase()}
+                {service.name
+                  ?.charAt(0)
+                  .toUpperCase()}
               </div>
 
               <div className="managed-service__info">
                 <h3>{service.name}</h3>
 
-                {service.description && <p>{service.description}</p>}
+                {service.description && (
+                  <p>{service.description}</p>
+                )}
 
                 <span>
                   Average service time:{' '}
-                  <strong>{service.average_service_time}</strong> min
+                  <strong>
+                    {service.average_service_time}
+                  </strong>{' '}
+                  min
                 </span>
               </div>
 
               <div className="managed-service__actions">
-                <button type="button" onClick={() => handleEdit(service)}>
+                <button
+                  type="button"
+                  onClick={() => handleEdit(service)}
+                >
                   Edit
                 </button>
 
-                <button type="button" onClick={() => handleDelete(service)}>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(service)}
+                >
                   Delete
                 </button>
               </div>

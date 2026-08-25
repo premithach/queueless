@@ -24,6 +24,7 @@ const BusinessQueue = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [queueStatus, setQueueStatus] = useState('');
   const [statusLoading, setStatusLoading] = useState(false);
+  const [serviceRefreshKey, setServiceRefreshKey] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -63,6 +64,10 @@ const BusinessQueue = () => {
   }, [queue]);
 
   const handleCallNext = async () => {
+    if (!queue?.id) {
+      return;
+    }
+
     setCallingNext(true);
     setError('');
 
@@ -80,6 +85,10 @@ const BusinessQueue = () => {
   };
 
   const handleCustomerAction = async (action) => {
+    if (!queue?.id) {
+      return;
+    }
+
     setActionLoading(true);
     setError('');
 
@@ -107,13 +116,25 @@ const BusinessQueue = () => {
   };
 
   const handleQueueStatusChange = async (status) => {
+    if (!queue?.id) {
+      return;
+    }
+
     setStatusLoading(true);
     setError('');
 
     try {
-      const updatedQueue = await updateQueueStatus(queue.id, status);
+      const updatedQueue = await updateQueueStatus(
+        queue.id,
+        status
+      );
 
       setQueueStatus(updatedQueue.status);
+
+      setQueue((previousQueue) => ({
+        ...previousQueue,
+        status: updatedQueue.status,
+      }));
     } catch (error) {
       setError(error.message);
     } finally {
@@ -126,9 +147,17 @@ const BusinessQueue = () => {
     setQueueStatus(selectedQueue.status);
   }, []);
 
-  const currentCustomer = tokens.find((token) => token.status === 'SERVING');
+  const handleServiceCreated = useCallback(() => {
+    setServiceRefreshKey((previous) => previous + 1);
+  }, []);
 
-  const waitingCustomers = tokens.filter((token) => token.status === 'WAITING');
+  const currentCustomer = tokens.find(
+    (token) => token.status === 'SERVING'
+  );
+
+  const waitingCustomers = tokens.filter(
+    (token) => token.status === 'WAITING'
+  );
 
   const previousCustomers = tokens.filter(
     (token) =>
@@ -149,22 +178,30 @@ const BusinessQueue = () => {
             <span
               className={`status-dot status-${queueStatus.toLowerCase()}`}
             />
+
             {queueStatus}
           </div>
         )}
       </div>
 
-      {/* Service management */}
-      <BusinessServiceManager />
+      <BusinessServiceManager
+        onServiceCreated={handleServiceCreated}
+      />
 
-      {/* Queue service selection */}
       <div className="service-selector-container">
-        <BusinessServiceSelector onQueueChange={handleQueueChange} />
+        <BusinessServiceSelector
+          onQueueChange={handleQueueChange}
+          refreshKey={serviceRefreshKey}
+        />
       </div>
 
       {loading && <p>Loading queue...</p>}
 
-      {error && <p className="error-message">{error}</p>}
+      {error && (
+        <p className="error-message">
+          {error}
+        </p>
+      )}
 
       {queue && (
         <>
@@ -173,10 +210,14 @@ const BusinessQueue = () => {
               <button
                 type="button"
                 className="pause-button"
-                onClick={() => handleQueueStatusChange('PAUSED')}
+                onClick={() =>
+                  handleQueueStatusChange('PAUSED')
+                }
                 disabled={statusLoading}
               >
-                {statusLoading ? 'Pausing...' : 'Pause Queue'}
+                {statusLoading
+                  ? 'Pausing...'
+                  : 'Pause Queue'}
               </button>
             )}
 
@@ -184,10 +225,14 @@ const BusinessQueue = () => {
               <button
                 type="button"
                 className="resume-button"
-                onClick={() => handleQueueStatusChange('OPEN')}
+                onClick={() =>
+                  handleQueueStatusChange('OPEN')
+                }
                 disabled={statusLoading}
               >
-                {statusLoading ? 'Resuming...' : 'Resume Queue'}
+                {statusLoading
+                  ? 'Resuming...'
+                  : 'Resume Queue'}
               </button>
             )}
 
@@ -195,9 +240,14 @@ const BusinessQueue = () => {
               type="button"
               className="call-next-button"
               onClick={handleCallNext}
-              disabled={callingNext || Boolean(currentCustomer)}
+              disabled={
+                callingNext ||
+                Boolean(currentCustomer)
+              }
             >
-              {callingNext ? 'Calling...' : 'Call Next Customer'}
+              {callingNext
+                ? 'Calling...'
+                : 'Call Next Customer'}
             </button>
           </div>
 
@@ -212,19 +262,27 @@ const BusinessQueue = () => {
                   </div>
 
                   <div>
-                    <h3>{currentCustomer.customer_name}</h3>
+                    <h3>
+                      {currentCustomer.customer_name}
+                    </h3>
 
-                    <p>Status: {currentCustomer.status}</p>
+                    <p>
+                      Status: {currentCustomer.status}
+                    </p>
 
                     <p>
                       Joined:{' '}
-                      {new Date(currentCustomer.joined_at).toLocaleString()}
+                      {new Date(
+                        currentCustomer.joined_at
+                      ).toLocaleString()}
                     </p>
 
                     {currentCustomer.called_at && (
                       <p>
                         Called:{' '}
-                        {new Date(currentCustomer.called_at).toLocaleString()}
+                        {new Date(
+                          currentCustomer.called_at
+                        ).toLocaleString()}
                       </p>
                     )}
                   </div>
@@ -234,7 +292,11 @@ const BusinessQueue = () => {
                   <button
                     type="button"
                     className="complete-button"
-                    onClick={() => handleCustomerAction('complete')}
+                    onClick={() =>
+                      handleCustomerAction(
+                        'complete'
+                      )
+                    }
                     disabled={actionLoading}
                   >
                     Complete
@@ -243,7 +305,9 @@ const BusinessQueue = () => {
                   <button
                     type="button"
                     className="skip-button"
-                    onClick={() => handleCustomerAction('skip')}
+                    onClick={() =>
+                      handleCustomerAction('skip')
+                    }
                     disabled={actionLoading}
                   >
                     Skip
@@ -252,7 +316,9 @@ const BusinessQueue = () => {
                   <button
                     type="button"
                     className="cancel-button"
-                    onClick={() => handleCustomerAction('cancel')}
+                    onClick={() =>
+                      handleCustomerAction('cancel')
+                    }
                     disabled={actionLoading}
                   >
                     Cancel
@@ -266,24 +332,38 @@ const BusinessQueue = () => {
             <h2>Waiting Customers</h2>
 
             {waitingCustomers.length === 0 ? (
-              <div className="empty-state">No waiting customers.</div>
+              <div className="empty-state">
+                No waiting customers.
+              </div>
             ) : (
               <div className="customer-list">
                 {waitingCustomers.map((token) => (
-                  <div key={token.id} className="customer-item">
+                  <div
+                    key={token.id}
+                    className="customer-item"
+                  >
                     <div className="customer-details">
-                      <span className="token">#{token.token_number}</span>
+                      <span className="token">
+                        #{token.token_number}
+                      </span>
 
                       <div>
-                        <strong>{token.customer_name}</strong>
+                        <strong>
+                          {token.customer_name}
+                        </strong>
 
                         <p>
-                          Joined: {new Date(token.joined_at).toLocaleString()}
+                          Joined:{' '}
+                          {new Date(
+                            token.joined_at
+                          ).toLocaleString()}
                         </p>
                       </div>
                     </div>
 
-                    <span className="customer-status">{token.status}</span>
+                    <span className="customer-status">
+                      {token.status}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -294,30 +374,47 @@ const BusinessQueue = () => {
             <h2>Previous Customers</h2>
 
             {previousCustomers.length === 0 ? (
-              <div className="empty-state">No previous customers.</div>
+              <div className="empty-state">
+                No previous customers.
+              </div>
             ) : (
               <div className="customer-list">
                 {previousCustomers.map((token) => (
-                  <div key={token.id} className="customer-item">
+                  <div
+                    key={token.id}
+                    className="customer-item"
+                  >
                     <div className="customer-details">
-                      <span className="token">#{token.token_number}</span>
+                      <span className="token">
+                        #{token.token_number}
+                      </span>
 
                       <div>
-                        <strong>{token.customer_name}</strong>
+                        <strong>
+                          {token.customer_name}
+                        </strong>
 
                         <p>
-                          Joined: {new Date(token.joined_at).toLocaleString()}
+                          Joined:{' '}
+                          {new Date(
+                            token.joined_at
+                          ).toLocaleString()}
                         </p>
 
                         {token.called_at && (
                           <p>
-                            Called: {new Date(token.called_at).toLocaleString()}
+                            Called:{' '}
+                            {new Date(
+                              token.called_at
+                            ).toLocaleString()}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <span className="customer-status">{token.status}</span>
+                    <span className="customer-status">
+                      {token.status}
+                    </span>
                   </div>
                 ))}
               </div>

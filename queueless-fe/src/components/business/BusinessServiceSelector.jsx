@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 
-import { getBusinessServices, getServiceQueue } from '../../api/businessApi';
+import {
+  getBusinessServices,
+  getServiceQueue,
+} from '../../api/businessApi';
 
 import { getAuth } from '../../utils/auth';
 
 import './BusinessServiceSelector.scss';
 
-const BusinessServiceSelector = ({ onQueueChange }) => {
+const BusinessServiceSelector = ({
+  onQueueChange,
+  refreshKey = 0,
+}) => {
   const [services, setServices] = useState([]);
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -17,6 +23,9 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
 
     const loadServices = async () => {
       try {
+        setLoading(true);
+        setError('');
+
         const auth = getAuth();
         const businessId = auth?.business_id;
 
@@ -32,7 +41,35 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
 
         setServices(data);
 
-        if (data.length > 0) {
+        // No services available
+        if (data.length === 0) {
+          setSelectedServiceId('');
+          return;
+        }
+
+        /*
+         * Keep the currently selected service if it still exists.
+         *
+         * Example:
+         * Currently selected: Cash Withdrawal
+         *
+         * New service created:
+         * New Account Service
+         *
+         * After refresh:
+         * Cash Withdrawal remains selected.
+         */
+        const currentServiceStillExists = data.some(
+          (service) =>
+            String(service.id) === String(selectedServiceId)
+        );
+
+        /*
+         * Only select the first service when:
+         * - there is no current selection, or
+         * - the previously selected service was deleted.
+         */
+        if (!selectedServiceId || !currentServiceStillExists) {
           setSelectedServiceId(String(data[0].id));
         }
       } catch (error) {
@@ -51,7 +88,7 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!selectedServiceId) {
@@ -62,6 +99,8 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
 
     const loadServiceQueue = async () => {
       try {
+        setError('');
+
         const queue = await getServiceQueue(selectedServiceId);
 
         if (isMounted) {
@@ -127,7 +166,8 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
   }
 
   const selectedService = services.find(
-    (service) => String(service.id) === selectedServiceId
+    (service) =>
+      String(service.id) === String(selectedServiceId)
   );
 
   return (
@@ -147,7 +187,9 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
 
         <span className="service-selector__count">
           {services.length}{' '}
-          {services.length === 1 ? 'service' : 'services'}
+          {services.length === 1
+            ? 'service'
+            : 'services'}
         </span>
       </div>
 
@@ -162,7 +204,10 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
           onChange={handleServiceChange}
         >
           {services.map((service) => (
-            <option key={service.id} value={service.id}>
+            <option
+              key={service.id}
+              value={service.id}
+            >
               {service.name}
             </option>
           ))}
@@ -178,10 +223,14 @@ const BusinessServiceSelector = ({ onQueueChange }) => {
           </div>
 
           <div className="service-selector__selected-info">
-            <strong>{selectedService.name}</strong>
+            <strong>
+              {selectedService.name}
+            </strong>
 
             {selectedService.description && (
-              <p>{selectedService.description}</p>
+              <p>
+                {selectedService.description}
+              </p>
             )}
 
             {selectedService.average_service_time && (
