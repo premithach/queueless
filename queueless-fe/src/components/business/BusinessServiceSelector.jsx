@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   getBusinessServices,
@@ -12,11 +12,16 @@ import './BusinessServiceSelector.scss';
 const BusinessServiceSelector = ({
   onQueueChange,
   refreshKey = 0,
+  selectedServiceId: requestedServiceId = null,
+  onSelectedServiceHandled,
 }) => {
   const [services, setServices] = useState([]);
   const [selectedServiceId, setSelectedServiceId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+
+  const dropdownRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -41,35 +46,31 @@ const BusinessServiceSelector = ({
 
         setServices(data);
 
-        // No services available
         if (data.length === 0) {
           setSelectedServiceId('');
           return;
         }
 
-        /*
-         * Keep the currently selected service if it still exists.
-         *
-         * Example:
-         * Currently selected: Cash Withdrawal
-         *
-         * New service created:
-         * New Account Service
-         *
-         * After refresh:
-         * Cash Withdrawal remains selected.
-         */
-        const currentServiceStillExists = data.some(
-          (service) =>
-            String(service.id) === String(selectedServiceId)
-        );
+        if (
+          requestedServiceId &&
+          data.some(
+            (service) =>
+              String(service.id) === String(requestedServiceId)
+          )
+        ) {
+          setSelectedServiceId(String(requestedServiceId));
+          onSelectedServiceHandled?.();
+          return;
+        }
 
-        /*
-         * Only select the first service when:
-         * - there is no current selection, or
-         * - the previously selected service was deleted.
-         */
-        if (!selectedServiceId || !currentServiceStillExists) {
+        const currentServiceStillExists =
+          selectedServiceId &&
+          data.some(
+            (service) =>
+              String(service.id) === String(selectedServiceId)
+          );
+
+        if (!currentServiceStillExists) {
           setSelectedServiceId(String(data[0].id));
         }
       } catch (error) {
@@ -88,7 +89,11 @@ const BusinessServiceSelector = ({
     return () => {
       isMounted = false;
     };
-  }, [refreshKey]);
+  }, [
+    refreshKey,
+    requestedServiceId,
+    onSelectedServiceHandled,
+  ]);
 
   useEffect(() => {
     if (!selectedServiceId) {
@@ -120,8 +125,32 @@ const BusinessServiceSelector = ({
     };
   }, [selectedServiceId, onQueueChange]);
 
-  const handleServiceChange = (event) => {
-    setSelectedServiceId(event.target.value);
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener(
+      'mousedown',
+      handleClickOutside
+    );
+
+    return () => {
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside
+      );
+    };
+  }, []);
+
+  const handleServiceChange = (serviceId) => {
+    setSelectedServiceId(String(serviceId));
+    setIsOpen(false);
     setError('');
   };
 
@@ -198,50 +227,70 @@ const BusinessServiceSelector = ({
           Service
         </label>
 
-        <select
-          id="business-service"
-          value={selectedServiceId}
-          onChange={handleServiceChange}
+        <div
+          ref={dropdownRef}
+          className="service-dropdown"
         >
-          {services.map((service) => (
-            <option
-              key={service.id}
-              value={service.id}
-            >
-              {service.name}
-            </option>
-          ))}
-        </select>
-      </div>
+          <button
+            id="business-service"
+            type="button"
+            className={
+              isOpen
+                ? 'service-dropdown__trigger service-dropdown__trigger--open'
+                : 'service-dropdown__trigger'
+            }
+            onClick={() => setIsOpen((previous) => !previous)}
+            aria-expanded={isOpen}
+          >
+            <span className="service-dropdown__selected">
+              {selectedService?.name || 'Select a service'}
+            </span>
 
-      {selectedService && (
-        <div className="service-selector__selected">
-          <div className="service-selector__icon">
-            {selectedService.name
-              ?.charAt(0)
-              .toUpperCase()}
-          </div>
+            <span className="service-dropdown__arrow">
+              {isOpen ? '▲' : '▼'}
+            </span>
+          </button>
 
-          <div className="service-selector__selected-info">
-            <strong>
-              {selectedService.name}
-            </strong>
+          {isOpen && (
+            <div className="service-dropdown__menu">
+              {services.map((service) => {
+                const isSelected =
+                  String(service.id) ===
+                  String(selectedServiceId);
 
-            {selectedService.description && (
-              <p>
-                {selectedService.description}
-              </p>
-            )}
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    className={
+                      isSelected
+                        ? 'service-dropdown__option service-dropdown__option--selected'
+                        : 'service-dropdown__option'
+                    }
+                    onClick={() =>
+                      handleServiceChange(service.id)
+                    }
+                  >
+                    <span className="service-dropdown__option-check">
+                      {isSelected ? '✓' : ''}
+                    </span>
 
-            {selectedService.average_service_time && (
-              <span>
-                Average service time:{' '}
-                {selectedService.average_service_time} min
-              </span>
-            )}
-          </div>
+                    <span className="service-dropdown__option-content">
+                      <strong>{service.name}</strong>
+
+                      {service.average_service_time && (
+                        <small>
+                          {service.average_service_time} min
+                        </small>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
