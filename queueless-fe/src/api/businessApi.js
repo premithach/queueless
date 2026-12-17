@@ -105,6 +105,7 @@ export const getQueueTokens = async (queueId) => {
 
 export const callNextCustomer = async (queueId) => {
   const response = await mutate(`${API_BASE_URL}/queues/${queueId}/next`, {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: getAuthHeaders(),
   });

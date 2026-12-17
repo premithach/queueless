@@ -60,6 +60,14 @@ export default function useQueueSnapshot(
   // Keep same-queue data on screen, but lock actions until the new revision arrives.
   const current = snapshot?.id === id ? snapshot : null;
   return {
+    confirmCall(token) {
+      setSnapshot((previous) => {
+        if (previous?.id !== id || !previous.tokens) return previous;
+        const tokens = previous.tokens.filter((item) => item.id !== token.id);
+        const waiting = previous.tokens.find((item) => item.id === token.id);
+        return { ...previous, tokens: [{ ...waiting, ...token }, ...tokens] };
+      });
+    },
     tokens: current?.tokens ?? [],
     statistics: current?.statistics,
     status: current?.status ?? queue?.status,

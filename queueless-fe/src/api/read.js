@@ -15,7 +15,10 @@ export function read(url, options = {}) {
 }
 
 export async function mutate(url, options) {
-  const response = await fetch(url, options);
-  if (response.ok) pending.clear();
-  return response;
+  try {
+    return await fetch(url, options);
+  } finally {
+    // A lost response can still mean the server committed the write.
+    pending.clear();
+  }
 }

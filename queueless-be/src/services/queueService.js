@@ -18,124 +18,47 @@ function getQueueByServiceId(serviceId, callback) {
 }
 
 function callNextCustomer(queueId, businessId, callback) {
-  const queueQuery = `
-      SELECT id, business_id, service_id, status, current_token
-      FROM queues
-      WHERE id = ?
-      AND business_id = ?
+  // Prefer a serving token, then the first waiting token in FIFO order.
+  const select = `
+    SELECT q.status AS queue_status, q.current_token,
+           t.id, t.user_id, t.token_number, t.status, t.joined_at, t.called_at,
+           u.name AS customer_name
+    FROM queues q
+    LEFT JOIN queue_tokens t ON t.queue_id = q.id
+      AND t.status IN ('SERVING', 'WAITING')
+    LEFT JOIN users u ON u.id = t.user_id
+    WHERE q.id = ? AND q.business_id = ?
+    ORDER BY (t.status = 'SERVING') DESC, t.token_number, t.id
+    LIMIT 1
+  `;
+
+  db.query(select, [queueId, businessId], (error, rows) => {
+    if (error) return callback(error);
+    const row = rows[0];
+    if (!row) return callback(null, { error: 'QUEUE_NOT_FOUND' });
+    if (row.queue_status !== 'OPEN') return callback(null, { error: 'QUEUE_NOT_OPEN' });
+    if (!row.id) return callback(null, { error: 'NO_WAITING_CUSTOMERS' });
+
+    const { queue_status, current_token, ...fields } = row;
+    const token = { ...fields, queue_id: queueId };
+    if (row.status === 'SERVING') {
+      return callback(null, { error: 'CUSTOMER_ALREADY_SERVING', token });
+    }
+
+    // Claim both rows atomically. A concurrent call, pause or withdrawal
+    // must never cause this request to advance to a different customer.
+    const claim = `
+      UPDATE queues q
+      JOIN queue_tokens t ON t.queue_id = q.id
+      SET q.current_token = t.token_number,
+          t.status = 'SERVING', t.called_at = CURRENT_TIMESTAMP
+      WHERE q.id = ? AND q.business_id = ? AND q.status = 'OPEN'
+        AND q.current_token <=> ? AND t.id = ? AND t.status = 'WAITING'
     `;
-
-  db.query(queueQuery, [queueId, businessId], (error, queues) => {
-    if (error) {
-      callback(error, null);
-      return;
-    }
-
-    if (queues.length === 0) {
-      callback(null, {
-        error: 'QUEUE_NOT_FOUND',
-      });
-      return;
-    }
-
-    const queue = queues[0];
-
-    if (queue.status !== 'OPEN') {
-      callback(null, {
-        error: 'QUEUE_NOT_OPEN',
-      });
-      return;
-    }
-
-    // Make sure there isn't already a customer being served
-    const servingQuery = `
-        SELECT *
-        FROM queue_tokens
-        WHERE queue_id = ?
-        AND status = 'SERVING'
-        LIMIT 1
-      `;
-
-    db.query(servingQuery, [queueId], (error, servingTokens) => {
-      if (error) {
-        callback(error, null);
-        return;
-      }
-
-      if (servingTokens.length > 0) {
-        callback(null, {
-          error: 'CUSTOMER_ALREADY_SERVING',
-          token: servingTokens[0],
-        });
-        return;
-      }
-
-      // Find the first waiting customer
-      const waitingQuery = `
-            SELECT *
-            FROM queue_tokens
-            WHERE queue_id = ?
-            AND status = 'WAITING'
-            ORDER BY token_number ASC
-            LIMIT 1
-          `;
-
-      db.query(waitingQuery, [queueId], (error, waitingTokens) => {
-        if (error) {
-          callback(error, null);
-          return;
-        }
-
-        if (waitingTokens.length === 0) {
-          callback(null, {
-            error: 'NO_WAITING_CUSTOMERS',
-          });
-          return;
-        }
-
-        const token = waitingTokens[0];
-
-        const updateTokenQuery = `
-                UPDATE queue_tokens
-                SET
-                  status = 'SERVING',
-                  called_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-              `;
-
-        db.query(updateTokenQuery, [token.id], (error) => {
-          if (error) {
-            callback(error, null);
-            return;
-          }
-
-          const updateQueueQuery = `
-                    UPDATE queues
-                    SET current_token = ?
-                    WHERE id = ?
-                    AND business_id = ?
-                  `;
-
-          db.query(
-            updateQueueQuery,
-            [token.token_number, queueId, businessId],
-            (error) => {
-              if (error) {
-                callback(error, null);
-                return;
-              }
-
-              callback(null, {
-                id: token.id,
-                queue_id: queueId,
-                user_id: token.user_id,
-                token_number: token.token_number,
-                status: 'SERVING',
-              });
-            }
-          );
-        });
-      });
+    db.query(claim, [queueId, businessId, current_token, row.id], (err, result) => {
+      if (err) return callback(err);
+      if (!result.affectedRows) return callback(null, { error: 'QUEUE_CHANGED' });
+      callback(null, { ...token, status: 'SERVING' });
     });
   });
 }

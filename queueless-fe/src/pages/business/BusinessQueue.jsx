@@ -26,7 +26,7 @@ const BusinessQueue = () => {
 
   const [revision, setRevision] = useState(0);
   const busy = callingNext || actionLoading || statusLoading;
-  const { tokens, loading, hasData, refreshing, status: queueStatus, error: refreshError } =
+  const { tokens, loading, hasData, refreshing, confirmCall, status: queueStatus, error: refreshError } =
     useQueueSnapshot(queue, { busy, revision });
   const locked = busy || !hasData || refreshing || Boolean(refreshError);
   const canCall = queueStatus === 'OPEN' && !locked &&
@@ -42,9 +42,12 @@ const BusinessQueue = () => {
     setError('');
 
     try {
-      await callNextCustomer(queue.id);
+      const token = await callNextCustomer(queue.id);
+      confirmCall(token);
     } catch (error) {
-      setError(error.message);
+      setError(error.name === 'TimeoutError' || error.name === 'TypeError'
+        ? 'Call confirmation delayed. Check the refreshed queue before trying again.'
+        : error.message);
     } finally {
       setRevision((value) => value + 1);
       setCallingNext(false);

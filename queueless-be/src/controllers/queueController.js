@@ -149,6 +149,11 @@ function callNext(req, res, queueId) {
           return;
         }
 
+        if (result.error === 'QUEUE_CHANGED') {
+          sendJson(res, 409, { message: 'Queue changed. Check the current customer.' });
+          return;
+        }
+
         if (result.error === 'CUSTOMER_ALREADY_SERVING') {
           sendJson(res, 409, {
             message: 'A customer is already being served',

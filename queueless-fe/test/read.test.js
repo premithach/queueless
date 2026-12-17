@@ -28,3 +28,23 @@ test('a successful action invalidates earlier reads', async (t) => {
   resolve(Response.json({}));
   await fresh;
 });
+
+test('a lost write response forces fresh reads without retrying the write', async (t) => {
+  let writes = 0;
+  const gate = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    if (options.method) {
+      writes++;
+      throw new DOMException('Delayed', 'TimeoutError');
+    }
+    await gate.promise;
+    return Response.json([]);
+  });
+  const old = read('/tokens');
+  await assert.rejects(mutate('/next', { method: 'POST' }), { name: 'TimeoutError' });
+  const fresh = read('/tokens');
+  assert.notEqual(fresh, old);
+  gate.resolve();
+  await Promise.all([old, fresh]);
+  assert.equal(writes, 1);
+});
