@@ -118,3 +118,18 @@ CREATE TABLE queue_tokens (
 
     UNIQUE (queue_id, token_number)
 );
+
+CREATE TABLE sessions (
+    token CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE business_categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT INTO business_categories (name) VALUES
+    ('Hospital'), ('Clinic'), ('Salon'), ('Restaurant'), ('Bank'), ('Service Center');
