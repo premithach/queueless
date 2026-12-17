@@ -64,10 +64,11 @@ export const cancelToken = async (tokenId) => {
   return data;
 };
 
-export const getQueueHistory = async () => {
+export const getQueueHistory = async (signal) => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
   const response = await fetch(`${API_BASE_URL}/users/me/queue-history`, {
+    signal,
     headers: {
       Authorization: `Bearer ${authData?.token}`,
     },

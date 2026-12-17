@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { clearHistory, warmHistory } from '../../api/customerHistory';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { logout } from '../../utils/auth';
@@ -7,7 +9,10 @@ import './CustomerNavbar.scss';
 const CustomerNavbar = () => {
   const navigate = useNavigate();
 
+  useEffect(warmHistory, []);
+
   const handleLogout = () => {
+    clearHistory();
     logout();
     navigate('/login');
   };

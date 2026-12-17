@@ -1,47 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { getQueueHistory } from '../../api/queueApi';
+import { cachedHistory, refreshHistory } from '../../api/customerHistory';
 
 import BackButton from '../../components/common/BackButton';
 
 import './QueueHistory.scss';
 
+const EMPTY = [];
+
 const QueueHistory = () => {
-  const [history, setHistory] = useState([]);
+  const [rows, setRows] = useState(cachedHistory);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('ALL');
+  const [attempt, setAttempt] = useState(0);
+  const history = rows ?? EMPTY;
 
   useEffect(() => {
-    let isMounted = true;
-
-    const loadQueueHistory = async () => {
-      try {
-        setLoading(true);
-        setError('');
-
-        const data = await getQueueHistory();
-
-        if (isMounted) {
-          setHistory(data);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadQueueHistory();
-
+    let active = true;
+    refreshHistory()
+      .then((data) => {
+        if (active) setRows(data);
+      })
+      .catch(() => {
+        if (active) setError('Could not refresh queue history.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, []);
+  }, [attempt]);
 
   const statistics = useMemo(() => {
     return {
@@ -93,7 +83,7 @@ const QueueHistory = () => {
     });
   };
 
-  if (loading) {
+  if (loading && !rows) {
     return (
       <div className="queue-history">
         <BackButton label="Back to Businesses" />
@@ -105,21 +95,21 @@ const QueueHistory = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="queue-history">
-        <BackButton label="Back to Businesses" />
-
-        <div className="queue-history__error">
-          {error}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="queue-history">
       <BackButton label="Back to Businesses" />
+
+      {loading && <p role="status">Updating history...</p>}
+      {error && (
+        <div className="queue-history__error" role="alert">
+          {error} {rows && 'Showing the last available visits.'}{' '}
+          <button type="button" onClick={() => {
+            setLoading(true);
+            setError('');
+            setAttempt((value) => value + 1);
+          }}>Retry</button>
+        </div>
+      )}
 
       <header className="queue-history__header">
         <div>
@@ -384,7 +374,7 @@ const QueueHistory = () => {
         </>
       )}
 
-      {history.length === 0 && (
+      {rows && history.length === 0 && (
         <div className="history-empty history-empty--page">
           <div className="history-empty__icon">
             ✓
