@@ -23,6 +23,7 @@ const server = http.createServer((req, res) => {
 
   // Handle CORS preflight request
   if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Max-Age', '600');
     res.writeHead(204);
     res.end();
     return;

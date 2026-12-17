@@ -2,9 +2,11 @@ const db = require('../db/connection');
 
 function getServicesByBusinessId(businessId, callback) {
   const query = `
-    SELECT *
-    FROM services
-    WHERE business_id = ?
+    SELECT s.*, q.id AS queue_id, q.status AS queue_status
+    FROM services s
+    LEFT JOIN queues q ON q.service_id = s.id AND q.business_id = s.business_id
+    WHERE s.business_id = ?
+    ORDER BY s.id
   `;
 
   db.query(query, [businessId], (error, results) => {
