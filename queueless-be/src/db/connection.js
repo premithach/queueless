@@ -2,20 +2,17 @@ require('dotenv').config();
 
 const mysql = require('mysql2');
 
-const connection = mysql.createConnection({
+const connection = mysql.createPool({
+  connectionLimit: 5,
+  port: Number(process.env.DB_PORT || 3306),
+  ssl:
+    process.env.DB_SSL === 'true'
+      ? { rejectUnauthorized: true, verifyIdentity: true }
+      : undefined,
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-});
-
-connection.connect((error) => {
-  if (error) {
-    console.error('MySQL connection failed:', error.message);
-    return;
-  }
-
-  console.log('Connected to QueueLess MySQL database');
 });
 
 module.exports = connection;

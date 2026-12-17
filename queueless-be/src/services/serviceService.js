@@ -24,6 +24,30 @@ function createService(
   averageServiceTime,
   callback
 ) {
+  db.getConnection((error, connection) => {
+    if (error) return callback(error, null);
+    insertService(
+      connection,
+      businessId,
+      name,
+      description,
+      averageServiceTime,
+      (err, result) => {
+        connection.release();
+        callback(err, result);
+      }
+    );
+  });
+}
+
+function insertService(
+  db,
+  businessId,
+  name,
+  description,
+  averageServiceTime,
+  callback
+) {
   db.beginTransaction((error) => {
     if (error) {
       callback(error, null);
