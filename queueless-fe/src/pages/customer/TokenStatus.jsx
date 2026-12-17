@@ -10,22 +10,25 @@ import './TokenStatus.scss';
 const TokenStatus = () => {
   const { queueId, tokenId } = useParams();
 
+  return <TokenView key={`${queueId}/${tokenId}`} queueId={queueId} tokenId={tokenId} />;
+};
+
+const TokenView = ({ queueId, tokenId }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
 
+  // A successful withdrawal already returns the final token status.
+  const cancelled = token?.status === 'CANCELLED';
+
   useEffect(() => {
+    if (cancelling || cancelled) return;
     let isMounted = true;
-    if (cancelling) return;
     let timer;
 
-    const loadTokenStatus = async (showLoading = false) => {
-      if (showLoading) {
-        setLoading(true);
-      }
-
+    const loadTokenStatus = async () => {
       let repeat = true;
       try {
         const data = await getTokenStatus(queueId, tokenId);
@@ -48,20 +51,20 @@ const TokenStatus = () => {
         }
       } finally {
         if (isMounted && repeat) timer = setTimeout(loadTokenStatus, 5000);
-        if (isMounted && showLoading) {
+        if (isMounted) {
           setLoading(false);
         }
       }
     };
 
     // Load immediately when the page opens.
-    loadTokenStatus(true);
+    loadTokenStatus();
 
     return () => {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [queueId, tokenId, cancelling]);
+  }, [queueId, tokenId, cancelling, cancelled]);
 
   const handleCancelToken = async () => {
     setCancelling(true);
