@@ -1,4 +1,4 @@
-import { read, mutate } from './read';
+import { read, mutate, queueWrite } from './read';
 import { API_BASE_URL } from './baseUrl';
 
 export const getBusinesses = async () => {
@@ -104,68 +104,35 @@ export const getQueueTokens = async (queueId) => {
 };
 
 export const callNextCustomer = async (queueId) => {
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/next`, {
-    signal: AbortSignal.timeout(8000),
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}/next`, {
     method: 'POST',
     headers: getAuthHeaders(),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to call next customer');
-  }
-
-  return data;
+  }, 'Failed to call next customer');
 };
 
 export const completeCurrentCustomer = async (queueId) => {
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/complete`, {
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}/complete`, {
     method: 'POST',
     headers: getAuthHeaders(),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to complete customer');
-  }
-
-  return data;
+  }, 'Failed to complete customer');
 };
 
 export const skipCurrentCustomer = async (queueId) => {
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/skip`, {
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}/skip`, {
     method: 'POST',
     headers: getAuthHeaders(),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to skip customer');
-  }
-
-  return data;
+  }, 'Failed to skip customer');
 };
 
 export const cancelCurrentCustomer = async (queueId) => {
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/cancel`, {
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}/cancel`, {
     method: 'POST',
     headers: getAuthHeaders(),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to cancel customer');
-  }
-
-  return data;
+  }, 'Failed to cancel customer');
 };
 
 export const updateQueueStatus = async (queueId, status) => {
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}`, {
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}`, {
     method: 'PATCH',
     headers: {
       ...getAuthHeaders(),
@@ -174,15 +141,7 @@ export const updateQueueStatus = async (queueId, status) => {
     body: JSON.stringify({
       status,
     }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update queue status');
-  }
-
-  return data;
+  }, 'Failed to update queue status');
 };
 
 export const getQueueHistory = async (queueId) => {

@@ -63,84 +63,38 @@ function callNextCustomer(queueId, businessId, callback) {
   });
 }
 
-function completeCurrentCustomer(queueId, businessId, callback) {
-  const queueQuery = `
-      SELECT id, business_id, current_token
-      FROM queues
-      WHERE id = ?
-      AND business_id = ?
+// Update the token and clear the serving slot in the same statement.
+// The observed token number guards against a second operator advancing the queue.
+function finishCustomer(queueId, businessId, status, callback) {
+  const find = 'SELECT current_token FROM queues WHERE id = ? AND business_id = ?';
+  db.query(find, [queueId, businessId], (error, rows) => {
+    if (error) return callback(error);
+    if (!rows.length) return callback(null, { error: 'QUEUE_NOT_FOUND' });
+    const number = rows[0].current_token;
+    if (!number) return callback(null, { error: 'NO_CURRENT_CUSTOMER' });
+
+    const update = `
+      UPDATE queues q
+      JOIN queue_tokens t ON t.queue_id = q.id AND t.token_number = q.current_token
+      SET t.status = ?, q.current_token = NULL,
+          t.completed_at = IF(? = 'COMPLETED', CURRENT_TIMESTAMP, t.completed_at)
+      WHERE q.id = ? AND q.business_id = ? AND q.current_token = ?
+        AND t.status = 'SERVING'
     `;
-
-  db.query(queueQuery, [queueId, businessId], (error, queues) => {
-    if (error) {
-      callback(error, null);
-      return;
-    }
-
-    if (queues.length === 0) {
+    db.query(update, [status, status, queueId, businessId, number], (err, result) => {
+      if (err) return callback(err);
+      if (!result.affectedRows) return callback(null, { error: 'CURRENT_CUSTOMER_NOT_FOUND' });
       callback(null, {
-        error: 'QUEUE_NOT_FOUND',
+        queue_id: queueId,
+        [status.toLowerCase() + '_token']: number,
+        status,
       });
-      return;
-    }
-
-    const queue = queues[0];
-
-    if (!queue.current_token) {
-      callback(null, {
-        error: 'NO_CURRENT_CUSTOMER',
-      });
-      return;
-    }
-
-    const updateTokenQuery = `
-        UPDATE queue_tokens
-        SET
-          status = 'COMPLETED',
-          completed_at = CURRENT_TIMESTAMP
-        WHERE queue_id = ?
-        AND token_number = ?
-        AND status = 'SERVING'
-      `;
-
-    db.query(
-      updateTokenQuery,
-      [queueId, queue.current_token],
-      (error, result) => {
-        if (error) {
-          callback(error, null);
-          return;
-        }
-
-        if (result.affectedRows === 0) {
-          callback(null, {
-            error: 'CURRENT_CUSTOMER_NOT_FOUND',
-          });
-          return;
-        }
-
-        const updateQueueQuery = `
-            UPDATE queues
-            SET current_token = NULL
-            WHERE id = ?
-            AND business_id = ?
-          `;
-
-        db.query(updateQueueQuery, [queueId, businessId], (error) => {
-          if (error) {
-            callback(error, null);
-            return;
-          }
-
-          callback(null, {
-            queue_id: queueId,
-            completed_token: queue.current_token,
-            status: 'COMPLETED',
-          });
-        });
-      }
-    );
+    });
   });
+}
+
+function completeCurrentCustomer(queueId, businessId, callback) {
+  finishCustomer(queueId, businessId, 'COMPLETED', callback);
 }
 
 function createQueue(serviceId, businessId, callback) {
@@ -275,160 +229,11 @@ function updateQueueStatus(queueId, businessId, status, callback) {
 }
 
 function skipCurrentCustomer(queueId, businessId, callback) {
-  const queueQuery = `
-      SELECT id, business_id, current_token
-      FROM queues
-      WHERE id = ?
-      AND business_id = ?
-    `;
-
-  db.query(queueQuery, [queueId, businessId], (error, queues) => {
-    if (error) {
-      callback(error, null);
-      return;
-    }
-
-    if (queues.length === 0) {
-      callback(null, {
-        error: 'QUEUE_NOT_FOUND',
-      });
-      return;
-    }
-
-    const queue = queues[0];
-
-    if (!queue.current_token) {
-      callback(null, {
-        error: 'NO_CURRENT_CUSTOMER',
-      });
-      return;
-    }
-
-    const updateTokenQuery = `
-        UPDATE queue_tokens
-        SET
-          status = 'SKIPPED'
-        WHERE queue_id = ?
-        AND token_number = ?
-        AND status = 'SERVING'
-      `;
-
-    db.query(
-      updateTokenQuery,
-      [queueId, queue.current_token],
-      (error, result) => {
-        if (error) {
-          callback(error, null);
-          return;
-        }
-
-        if (result.affectedRows === 0) {
-          callback(null, {
-            error: 'CURRENT_CUSTOMER_NOT_FOUND',
-          });
-          return;
-        }
-
-        const updateQueueQuery = `
-            UPDATE queues
-            SET current_token = NULL
-            WHERE id = ?
-            AND business_id = ?
-          `;
-
-        db.query(updateQueueQuery, [queueId, businessId], (error) => {
-          if (error) {
-            callback(error, null);
-            return;
-          }
-
-          callback(null, {
-            queue_id: queueId,
-            skipped_token: queue.current_token,
-            status: 'SKIPPED',
-          });
-        });
-      }
-    );
-  });
+  finishCustomer(queueId, businessId, 'SKIPPED', callback);
 }
 
 function cancelCurrentCustomer(queueId, businessId, callback) {
-  const queueQuery = `
-      SELECT id, business_id, current_token
-      FROM queues
-      WHERE id = ?
-      AND business_id = ?
-    `;
-
-  db.query(queueQuery, [queueId, businessId], (error, queues) => {
-    if (error) {
-      callback(error, null);
-      return;
-    }
-
-    if (queues.length === 0) {
-      callback(null, {
-        error: 'QUEUE_NOT_FOUND',
-      });
-      return;
-    }
-
-    const queue = queues[0];
-
-    if (!queue.current_token) {
-      callback(null, {
-        error: 'NO_CURRENT_CUSTOMER',
-      });
-      return;
-    }
-
-    const updateTokenQuery = `
-        UPDATE queue_tokens
-        SET status = 'CANCELLED'
-        WHERE queue_id = ?
-        AND token_number = ?
-        AND status = 'SERVING'
-      `;
-
-    db.query(
-      updateTokenQuery,
-      [queueId, queue.current_token],
-      (error, result) => {
-        if (error) {
-          callback(error, null);
-          return;
-        }
-
-        if (result.affectedRows === 0) {
-          callback(null, {
-            error: 'CURRENT_CUSTOMER_NOT_FOUND',
-          });
-          return;
-        }
-
-        const updateQueueQuery = `
-            UPDATE queues
-            SET current_token = NULL
-            WHERE id = ?
-            AND business_id = ?
-          `;
-
-        db.query(updateQueueQuery, [queueId, businessId], (error) => {
-          if (error) {
-            callback(error, null);
-            return;
-          }
-
-          callback(null, {
-            queue_id: queueId,
-            cancelled_token: queue.current_token,
-            status: 'CANCELLED',
-          });
-        });
-      }
-    );
-  });
+  finishCustomer(queueId, businessId, 'CANCELLED', callback);
 }
 
 module.exports = {

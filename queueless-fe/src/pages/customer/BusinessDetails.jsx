@@ -240,7 +240,17 @@ const BusinessDetails = () => {
         navigate(`/queues/${result.token.queue_id}/token/${result.token.id}`);
       }
     } catch (error) {
-      setError(error.message);
+      if (error.unconfirmed) {
+        const rows = await getActiveQueueTokens().catch(() => []);
+        const joined = rows.find((item) => String(item.service_id) === String(serviceId));
+        if (joined) {
+          navigate(`/queues/${joined.queue_id}/token/${joined.id}`);
+          return;
+        }
+        setError('Join not confirmed. Check Active Queues before trying again.');
+      } else {
+        setError(error.message);
+      }
     } finally {
       setJoiningServiceId(null);
     }
@@ -475,7 +485,7 @@ const BusinessDetails = () => {
                           type="button"
                           className="service-card__join-button"
                           onClick={() => handleJoinQueue(service.id)}
-                          disabled={isJoining || !isQueueOpen}
+                          disabled={joiningServiceId !== null || !isQueueOpen}
                         >
                           {isJoining
                             ? 'Joining...'

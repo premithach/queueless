@@ -26,7 +26,7 @@ const BusinessQueue = () => {
 
   const [revision, setRevision] = useState(0);
   const busy = callingNext || actionLoading || statusLoading;
-  const { tokens, loading, hasData, refreshing, confirmCall, status: queueStatus, error: refreshError } =
+  const { tokens, loading, hasData, refreshing, confirmCall, confirmFinish, confirmStatus, status: queueStatus, error: refreshError } =
     useQueueSnapshot(queue, { busy, revision });
   const locked = busy || !hasData || refreshing || Boolean(refreshError);
   const canCall = queueStatus === 'OPEN' && !locked &&
@@ -45,9 +45,7 @@ const BusinessQueue = () => {
       const token = await callNextCustomer(queue.id);
       confirmCall(token);
     } catch (error) {
-      setError(error.name === 'TimeoutError' || error.name === 'TypeError'
-        ? 'Call confirmation delayed. Check the refreshed queue before trying again.'
-        : error.message);
+      setError(error.message);
     } finally {
       setRevision((value) => value + 1);
       setCallingNext(false);
@@ -63,17 +61,13 @@ const BusinessQueue = () => {
     setError('');
 
     try {
-      if (action === 'complete') {
-        await completeCurrentCustomer(queue.id);
-      }
-
-      if (action === 'skip') {
-        await skipCurrentCustomer(queue.id);
-      }
-
-      if (action === 'cancel') {
-        await cancelCurrentCustomer(queue.id);
-      }
+      const perform = {
+        complete: completeCurrentCustomer,
+        skip: skipCurrentCustomer,
+        cancel: cancelCurrentCustomer,
+      }[action];
+      const result = await perform(queue.id);
+      confirmFinish(result[result.status.toLowerCase() + '_token'], result.status);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -92,6 +86,7 @@ const BusinessQueue = () => {
 
     try {
       await updateQueueStatus(queue.id, status);
+      confirmStatus(status);
     } catch (error) {
       setError(error.message);
     } finally {

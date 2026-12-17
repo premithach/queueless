@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, mutate } from '../src/api/read.js';
+import { read, mutate, queueWrite } from '../src/api/read.js';
 
 test('only identical concurrent reads share a response', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json([]));
@@ -47,4 +47,28 @@ test('a lost write response forces fresh reads without retrying the write', asyn
   gate.resolve();
   await Promise.all([old, fresh]);
   assert.equal(writes, 1);
+});
+
+for (const phase of ['headers', 'body']) {
+  test('timeout awaiting ' + phase + ' does not repeat a queue action', async (t) => {
+    const stop = new AbortController();
+    t.mock.method(AbortSignal, 'timeout', (ms) => {
+      assert.equal(ms, 8000);
+      return stop.signal;
+    });
+    const request = t.mock.method(globalThis, 'fetch', async (_, { signal }) => {
+      const stall = () => new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+        stop.abort(new DOMException('Delayed', 'TimeoutError'));
+      });
+      return phase === 'headers' ? stall() : { ok: true, json: stall };
+    });
+    await assert.rejects(queueWrite('/queue', { method: 'POST' }), { unconfirmed: true });
+    assert.equal(request.mock.callCount(), 1);
+  });
+}
+
+test('a confirmed rejection keeps the server message', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Queue paused' }, { status: 400 }));
+  await assert.rejects(queueWrite('/join', {}), /Queue paused/);
 });

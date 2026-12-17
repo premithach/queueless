@@ -1,23 +1,15 @@
-import { read, mutate } from './read';
+import { read, queueWrite } from './read';
 import { API_BASE_URL } from './baseUrl';
 
 export const joinQueue = async (queueId) => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
-  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/join`, {
+  return queueWrite(`${API_BASE_URL}/queues/${queueId}/join`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authData?.token}`,
     },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to join queue');
-  }
-
-  return data;
+  }, 'Failed to join queue');
 };
 
 export const getTokenStatus = async (queueId, tokenId) => {
@@ -35,20 +27,12 @@ export const getTokenStatus = async (queueId, tokenId) => {
 export const cancelToken = async (tokenId) => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
-  const response = await mutate(`${API_BASE_URL}/tokens/${tokenId}/cancel`, {
+  return queueWrite(`${API_BASE_URL}/tokens/${tokenId}/cancel`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authData?.token}`,
     },
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to cancel token');
-  }
-
-  return data;
+  }, 'Failed to cancel token');
 };
 
 export const getQueueHistory = async (signal) => {

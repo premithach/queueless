@@ -1,129 +1,52 @@
 const db = require('../db/connection');
 
 function joinQueue(queueId, userId, callback) {
-  const queueQuery = `
-    SELECT *
-    FROM queues
-    WHERE id = ?
-  `;
+  reserveToken(queueId, userId).then(
+    (result) => callback(null, result),
+    (error) => callback(error, null)
+  );
+}
 
-  db.query(queueQuery, [queueId], (error, queues) => {
-    if (error) {
-      callback(error, null);
-      return;
-    }
-
-    if (queues.length === 0) {
-      callback(null, {
-        error: 'QUEUE_NOT_FOUND',
-      });
-      return;
-    }
-
-    const queue = queues[0];
-
-    if (queue.status !== 'OPEN') {
-      callback(null, {
-        error: 'QUEUE_NOT_OPEN',
-      });
-      return;
-    }
-
-    /*
-     * Check if the customer already has an active
-     * token for this SERVICE.
-     *
-     * We use service_id instead of queue_id because
-     * the same service could have multiple queues.
-     */
-    const existingTokenQuery = `
-      SELECT
-        queue_tokens.*
-      FROM queue_tokens
-      JOIN queues
-        ON queue_tokens.queue_id = queues.id
-      WHERE queue_tokens.user_id = ?
-        AND queues.service_id = ?
-        AND queue_tokens.status IN ('WAITING', 'SERVING')
-      ORDER BY queue_tokens.created_at DESC
-      LIMIT 1
-    `;
-
-    db.query(
-      existingTokenQuery,
-      [userId, queue.service_id],
-      (error, tokens) => {
-        if (error) {
-          callback(error, null);
-          return;
-        }
-
-        if (tokens.length > 0) {
-          callback(null, {
-            error: 'ALREADY_JOINED',
-            token: tokens[0],
-          });
-          return;
-        }
-
-        /*
-         * Customer has no active token for this service.
-         * Create a new token for this queue.
-         */
-
-        const tokenQuery = `
-          SELECT MAX(token_number) AS last_token
-          FROM queue_tokens
-          WHERE queue_id = ?
-        `;
-
-        db.query(
-          tokenQuery,
-          [queueId],
-          (error, results) => {
-            if (error) {
-              callback(error, null);
-              return;
-            }
-
-            const lastToken =
-              results[0].last_token || 0;
-
-            const nextToken = lastToken + 1;
-
-            const insertQuery = `
-              INSERT INTO queue_tokens
-              (queue_id, user_id, token_number, status)
-              VALUES (?, ?, ?, 'WAITING')
-            `;
-
-            db.query(
-              insertQuery,
-              [
-                queueId,
-                userId,
-                nextToken,
-              ],
-              (error, result) => {
-                if (error) {
-                  callback(error, null);
-                  return;
-                }
-
-                callback(null, {
-                  id: result.insertId,
-                  queue_id: queueId,
-                  user_id: userId,
-                  token_number: nextToken,
-                  status: 'WAITING',
-                });
-              }
-            );
-          }
-        );
-      }
+async function reserveToken(queueId, userId) {
+  const connection = await db.promise().getConnection();
+  try {
+    await connection.beginTransaction();
+    // Serialize joins per service, including retries after a lost response.
+    const [[queue]] = await connection.query(
+      'SELECT q.service_id, q.status FROM queues q JOIN services s ON s.id = q.service_id WHERE q.id = ? FOR UPDATE',
+      [queueId]
     );
-  });
+    if (!queue || queue.status !== 'OPEN') {
+      await connection.rollback();
+      return { error: queue ? 'QUEUE_NOT_OPEN' : 'QUEUE_NOT_FOUND' };
+    }
+    const [[existing]] = await connection.query(
+      `SELECT t.* FROM queue_tokens t JOIN queues q ON q.id = t.queue_id
+       WHERE t.user_id = ? AND q.service_id = ? AND t.status IN ('WAITING', 'SERVING')
+       ORDER BY t.created_at DESC LIMIT 1 FOR UPDATE`,
+      [userId, queue.service_id]
+    );
+    if (existing) {
+      await connection.commit();
+      return { error: 'ALREADY_JOINED', token: existing };
+    }
+    const [[last]] = await connection.query(
+      'SELECT token_number FROM queue_tokens WHERE queue_id = ? ORDER BY token_number DESC LIMIT 1 FOR UPDATE',
+      [queueId]
+    );
+    const number = Number(last?.token_number ?? 0) + 1;
+    const [result] = await connection.query(
+      "INSERT INTO queue_tokens (queue_id, user_id, token_number, status) VALUES (?, ?, ?, 'WAITING')",
+      [queueId, userId, number]
+    );
+    await connection.commit();
+    return { id: result.insertId, queue_id: queueId, user_id: userId, token_number: number, status: 'WAITING' };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 function getPeopleAhead(queueId, tokenNumber, callback) {
