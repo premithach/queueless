@@ -96,10 +96,9 @@ const QueueHistory = () => {
   }
 
   return (
-    <div className="queue-history">
+    <div className="queue-history" aria-busy={loading}>
       <BackButton label="Back to Businesses" />
 
-      {loading && <p role="status">Updating history...</p>}
       {error && (
         <div className="queue-history__error" role="alert">
           {error} {rows && 'Showing the last available visits.'}{' '}

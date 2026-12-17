@@ -39,7 +39,12 @@ export default function useQueueSnapshot(
             status: current?.status,
           });
       } catch (error) {
-        if (active) setSnapshot({ id, revision, error: error.message });
+        if (active) {
+          setSnapshot((previous) => ({
+            ...(previous?.id === id ? previous : { id }),
+            error: error.message,
+          }));
+        }
       } finally {
         first = false;
         if (active) timer = setTimeout(refresh, 5000);
@@ -52,13 +57,15 @@ export default function useQueueSnapshot(
     };
   }, [id, serviceId, stats, list, busy, revision]);
 
-  const current =
-    snapshot?.id === id && snapshot?.revision === revision ? snapshot : null;
+  // Keep same-queue data on screen, but lock actions until the new revision arrives.
+  const current = snapshot?.id === id ? snapshot : null;
   return {
     tokens: current?.tokens ?? [],
     statistics: current?.statistics,
     status: current?.status ?? queue?.status,
     loading: Boolean(id && !current),
+    hasData: Boolean(current?.tokens),
+    refreshing: Boolean(current && current.revision !== revision),
     error: current?.error,
   };
 }

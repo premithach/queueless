@@ -25,7 +25,6 @@ const BusinessServiceSelector = ({
 
     const loadServices = async () => {
       try {
-        setLoading(true);
         setError('');
 
         const auth = getAuth();
@@ -138,7 +137,7 @@ const BusinessServiceSelector = ({
     );
   }
 
-  if (error) {
+  if (error && !services.length) {
     return (
       <div className="service-selector service-selector--error">
         <div className="service-selector__label">
@@ -173,6 +172,7 @@ const BusinessServiceSelector = ({
 
   return (
     <div className="service-selector">
+      {error && <p role="alert">{error}</p>}
       <div className="service-selector__header">
         <div>
           <p className="service-selector__eyebrow">

@@ -10,49 +10,31 @@ import './BusinessQueueHistory.scss';
 
 const BusinessQueueHistory = () => {
   const [queue, setQueue] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const queueId = queue?.id;
+  const current = result?.queueId === queueId ? result : null;
+  const loading = Boolean(queueId && !current);
+  const error = current?.error;
+  const history = current?.rows;
 
   const handleQueueChange = useCallback((selectedQueue) => {
     setQueue(selectedQueue);
   }, []);
 
   useEffect(() => {
-    if (!queue?.id) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const loadQueueHistory = async () => {
-      setLoading(true);
-      setError('');
-      setHistory([]);
-
-      try {
-        const data = await getQueueHistory(queue.id);
-
-        if (isMounted) {
-          setHistory(data);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadQueueHistory();
-
+    if (!queueId) return;
+    let active = true;
+    getQueueHistory(queueId)
+      .then((rows) => {
+        if (active) setResult({ queueId, rows });
+      })
+      .catch((err) => {
+        if (active) setResult({ queueId, error: err.message });
+      });
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, [queue]);
+  }, [queueId]);
 
   return (
     <div className="business-history">
@@ -80,7 +62,7 @@ const BusinessQueueHistory = () => {
 
       {error && <div className="history-error">{error}</div>}
 
-      {queue && !loading && (
+      {queue && history && (
         <section className="history-card">
           {history.length === 0 ? (
             <div className="empty-history">

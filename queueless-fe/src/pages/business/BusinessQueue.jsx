@@ -26,9 +26,10 @@ const BusinessQueue = () => {
 
   const [revision, setRevision] = useState(0);
   const busy = callingNext || actionLoading || statusLoading;
-  const { tokens, loading, status: queueStatus, error: refreshError } =
+  const { tokens, loading, hasData, refreshing, status: queueStatus, error: refreshError } =
     useQueueSnapshot(queue, { busy, revision });
-  const canCall = queueStatus === 'OPEN' && !busy && !loading &&
+  const locked = busy || !hasData || refreshing || Boolean(refreshError);
+  const canCall = queueStatus === 'OPEN' && !locked &&
     tokens.some((token) => token.status === 'WAITING') &&
     !tokens.some((token) => token.status === 'SERVING');
 
@@ -51,7 +52,7 @@ const BusinessQueue = () => {
   };
 
   const handleCustomerAction = async (action) => {
-    if (!queue?.id || busy) {
+    if (!queue?.id || locked) {
       return;
     }
 
@@ -79,7 +80,7 @@ const BusinessQueue = () => {
   };
 
   const handleQueueStatusChange = async (status) => {
-    if (!queue?.id || busy) {
+    if (!queue?.id || locked) {
       return;
     }
 
@@ -157,7 +158,7 @@ const BusinessQueue = () => {
         </p>
       )}
 
-      {queue && !loading && !refreshError && (
+      {queue && hasData && (
         <>
           <div className="queue-actions">
             {queueStatus === 'OPEN' && (
@@ -167,7 +168,7 @@ const BusinessQueue = () => {
                 onClick={() =>
                   handleQueueStatusChange('PAUSED')
                 }
-                disabled={busy || loading || Boolean(refreshError)}
+                disabled={locked}
               >
                 {statusLoading
                   ? 'Pausing...'
@@ -182,7 +183,7 @@ const BusinessQueue = () => {
                 onClick={() =>
                   handleQueueStatusChange('OPEN')
                 }
-                disabled={busy || loading || Boolean(refreshError)}
+                disabled={locked}
               >
                 {statusLoading
                   ? 'Resuming...'
@@ -248,7 +249,7 @@ const BusinessQueue = () => {
                         'complete'
                       )
                     }
-                    disabled={busy || loading || Boolean(refreshError)}
+                    disabled={locked}
                   >
                     Complete
                   </button>
@@ -259,7 +260,7 @@ const BusinessQueue = () => {
                     onClick={() =>
                       handleCustomerAction('skip')
                     }
-                    disabled={busy || loading || Boolean(refreshError)}
+                    disabled={locked}
                   >
                     Skip
                   </button>
@@ -270,7 +271,7 @@ const BusinessQueue = () => {
                     onClick={() =>
                       handleCustomerAction('cancel')
                     }
-                    disabled={busy || loading || Boolean(refreshError)}
+                    disabled={locked}
                   >
                     Cancel
                   </button>

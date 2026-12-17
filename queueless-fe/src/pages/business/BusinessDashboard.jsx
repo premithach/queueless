@@ -64,7 +64,7 @@ const BusinessDashboard = () => {
         </div>
       )}
 
-      {!loading && !error && queue && statistics && (
+      {!loading && queue && statistics && (
         <>
           <div className="selected-service">
             <div>

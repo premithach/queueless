@@ -11,6 +11,12 @@ import { getAuth } from '../../utils/auth';
 
 import './BusinessServiceManager.scss';
 
+async function fetchServices() {
+  const businessId = getAuth()?.business_id;
+  if (!businessId) throw new Error('Business information not found');
+  return getBusinessServices(businessId);
+}
+
 const BusinessServiceManager = ({ onServiceCreated }) => {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,27 +31,14 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
     average_service_time: '',
   });
 
-  const loadServices = async () => {
-    try {
-      setLoading(true);
-      setError('');
-
-      const auth = getAuth();
-      const businessId = auth?.business_id;
-
-      if (!businessId) {
-        throw new Error('Business information not found');
-      }
-
-      const data = await getBusinessServices(businessId);
-
-      setServices(data);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadServices = () =>
+    fetchServices()
+      .then((data) => {
+        setError('');
+        setServices(data);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     loadServices();
@@ -143,6 +136,7 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
       return;
     }
 
+    setSaving(true);
     try {
       setError('');
 
@@ -151,6 +145,8 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
       await loadServices();
     } catch (error) {
       setError(error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -189,6 +185,7 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
 
         <button
           type="button"
+          disabled={saving}
           className="service-manager__add-button"
           onClick={() => {
             setEditingService(null);
@@ -349,6 +346,7 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
               <div className="managed-service__actions">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => handleEdit(service)}
                 >
                   Edit
@@ -356,6 +354,7 @@ const BusinessServiceManager = ({ onServiceCreated }) => {
 
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => handleDelete(service)}
                 >
                   Delete

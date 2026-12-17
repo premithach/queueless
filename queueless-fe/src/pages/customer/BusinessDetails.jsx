@@ -331,10 +331,10 @@ const BusinessDetails = () => {
                 <p>Token #{liveStatus?.token_number || token.token_number}</p>
 
                 <div className="business-token__stats">
-                  <span>{liveStatus?.people_ahead ?? 0} people ahead</span>
+                  {liveStatus && <span>{liveStatus.people_ahead} people ahead</span>}
 
                   <span>
-                    {paused ? 'Queue paused' : liveStatus ? liveStatus.estimated_wait_minutes + ' min wait' : 'Updating?'}
+                    {paused ? 'Queue paused' : liveStatus ? liveStatus.estimated_wait_minutes + ' min wait' : 'Checking wait time...'}
                   </span>
                 </div>
 
