@@ -1,11 +1,10 @@
+import { read, mutate } from './read';
 import { API_BASE_URL } from './baseUrl';
 
 export const getBusinesses = async () => {
-  const response = await fetch(`${API_BASE_URL}/businesses`);
+  const { ok, data } = await read(`${API_BASE_URL}/businesses`);
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch businesses');
   }
 
@@ -17,13 +16,11 @@ export const searchBusinesses = async (searchTerm) => {
     search_term: searchTerm,
   });
 
-  const response = await fetch(
+  const { ok, data } = await read(
     `${API_BASE_URL}/businesses/search?${params.toString()}`
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to search businesses');
   }
 
@@ -35,13 +32,11 @@ export const getBusinessesByCategory = async (category) => {
     category,
   });
 
-  const response = await fetch(
+  const { ok, data } = await read(
     `${API_BASE_URL}/businesses?${params.toString()}`
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to filter businesses');
   }
 
@@ -55,13 +50,11 @@ export const getNearbyBusinesses = async (latitude, longitude, radius = 5) => {
     radius,
   });
 
-  const response = await fetch(
+  const { ok, data } = await read(
     `${API_BASE_URL}/businesses/nearby?${params.toString()}`
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch nearby businesses');
   }
 
@@ -69,11 +62,9 @@ export const getNearbyBusinesses = async (latitude, longitude, radius = 5) => {
 };
 
 export const getBusinessById = async (businessId) => {
-  const response = await fetch(`${API_BASE_URL}/businesses/${businessId}`);
+  const { ok, data } = await read(`${API_BASE_URL}/businesses/${businessId}`);
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch business');
   }
 
@@ -81,16 +72,11 @@ export const getBusinessById = async (businessId) => {
 };
 
 export const getBusinessServices = async (businessId) => {
-  const response = await fetch(
-    `${API_BASE_URL}/businesses/${businessId}/services`,
-    {
-      headers: getAuthHeaders(),
-    }
+  const { ok, data } = await read(
+    `${API_BASE_URL}/businesses/${businessId}/services`
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch business services');
   }
 
@@ -106,13 +92,11 @@ const getAuthHeaders = () => {
 };
 
 export const getQueueTokens = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/tokens`, {
+  const { ok, data } = await read(`${API_BASE_URL}/queues/${queueId}/tokens`, {
     headers: getAuthHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch queue customers');
   }
 
@@ -120,7 +104,7 @@ export const getQueueTokens = async (queueId) => {
 };
 
 export const callNextCustomer = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/next`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/next`, {
     method: 'POST',
     headers: getAuthHeaders(),
   });
@@ -135,7 +119,7 @@ export const callNextCustomer = async (queueId) => {
 };
 
 export const completeCurrentCustomer = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/complete`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/complete`, {
     method: 'POST',
     headers: getAuthHeaders(),
   });
@@ -150,7 +134,7 @@ export const completeCurrentCustomer = async (queueId) => {
 };
 
 export const skipCurrentCustomer = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/skip`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/skip`, {
     method: 'POST',
     headers: getAuthHeaders(),
   });
@@ -165,7 +149,7 @@ export const skipCurrentCustomer = async (queueId) => {
 };
 
 export const cancelCurrentCustomer = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/cancel`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/cancel`, {
     method: 'POST',
     headers: getAuthHeaders(),
   });
@@ -180,7 +164,7 @@ export const cancelCurrentCustomer = async (queueId) => {
 };
 
 export const updateQueueStatus = async (queueId, status) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}`, {
     method: 'PATCH',
     headers: {
       ...getAuthHeaders(),
@@ -201,13 +185,11 @@ export const updateQueueStatus = async (queueId, status) => {
 };
 
 export const getQueueHistory = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/history`, {
+  const { ok, data } = await read(`${API_BASE_URL}/queues/${queueId}/history`, {
     headers: getAuthHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch queue history');
   }
 
@@ -215,13 +197,11 @@ export const getQueueHistory = async (queueId) => {
 };
 
 export const getQueueStatistics = async (queueId) => {
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/statistics`, {
+  const { ok, data } = await read(`${API_BASE_URL}/queues/${queueId}/statistics`, {
     headers: getAuthHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch queue statistics');
   }
 
@@ -229,13 +209,11 @@ export const getQueueStatistics = async (queueId) => {
 };
 
 export const getServiceQueue = async (serviceId) => {
-  const response = await fetch(`${API_BASE_URL}/services/${serviceId}/queue`, {
+  const { ok, data } = await read(`${API_BASE_URL}/services/${serviceId}/queue`, {
     headers: getAuthHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch service queue');
   }
 
@@ -243,11 +221,9 @@ export const getServiceQueue = async (serviceId) => {
 };
 
 export async function getBusinessCategories() {
-  const response = await fetch(`${API_BASE_URL}/businesses/categories`);
+  const { ok, data } = await read(`${API_BASE_URL}/businesses/categories`);
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch business categories');
   }
 
@@ -255,7 +231,7 @@ export async function getBusinessCategories() {
 }
 
 export const createBusinessService = async (businessId, serviceData) => {
-  const response = await fetch(
+  const response = await mutate(
     `${API_BASE_URL}/businesses/${businessId}/services`,
     {
       method: 'POST',
@@ -277,7 +253,7 @@ export const createBusinessService = async (businessId, serviceData) => {
 };
 
 export const updateBusinessService = async (serviceId, serviceData) => {
-  const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+  const response = await mutate(`${API_BASE_URL}/services/${serviceId}`, {
     method: 'PATCH',
     headers: {
       ...getAuthHeaders(),
@@ -296,7 +272,7 @@ export const updateBusinessService = async (serviceId, serviceData) => {
 };
 
 export const deleteBusinessService = async (serviceId) => {
-  const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+  const response = await mutate(`${API_BASE_URL}/services/${serviceId}`, {
     method: 'DELETE',
     headers: getAuthHeaders(),
   });
@@ -311,13 +287,11 @@ export const deleteBusinessService = async (serviceId) => {
 };
 
 export const getMyActiveQueues = async () => {
-  const response = await fetch(`${API_BASE_URL}/users/me/active-queues`, {
+  const { ok, data } = await read(`${API_BASE_URL}/users/me/active-queues`, {
     headers: getAuthHeaders(),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch active queues');
   }
 
@@ -325,16 +299,14 @@ export const getMyActiveQueues = async () => {
 };
 
 export const getTokenStatus = async (queueId, tokenId) => {
-  const response = await fetch(
+  const { ok, data } = await read(
     `${API_BASE_URL}/queues/${queueId}/tokens/${tokenId}/status`,
     {
       headers: getAuthHeaders(),
     }
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch token status');
   }
 

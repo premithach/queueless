@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  getBusinessServices,
-  getServiceQueue,
-} from '../../api/businessApi';
+import { getBusinessServices } from '../../api/businessApi';
 
 import { getAuth } from '../../utils/auth';
 
@@ -63,16 +60,11 @@ const BusinessServiceSelector = ({
           return;
         }
 
-        const currentServiceStillExists =
-          selectedServiceId &&
-          data.some(
-            (service) =>
-              String(service.id) === String(selectedServiceId)
-          );
-
-        if (!currentServiceStillExists) {
-          setSelectedServiceId(String(data[0].id));
-        }
+        setSelectedServiceId((current) =>
+          data.some((service) => String(service.id) === current)
+            ? current
+            : String(data[0].id)
+        );
       } catch (error) {
         if (isMounted) {
           setError(error.message);
@@ -96,34 +88,14 @@ const BusinessServiceSelector = ({
   ]);
 
   useEffect(() => {
-    if (!selectedServiceId) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const loadServiceQueue = async () => {
-      try {
-        setError('');
-
-        const queue = await getServiceQueue(selectedServiceId);
-
-        if (isMounted) {
-          onQueueChange(queue);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      }
-    };
-
-    loadServiceQueue();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedServiceId, onQueueChange]);
+    const service = services.find((item) => String(item.id) === selectedServiceId);
+    onQueueChange(service?.queue_id ? {
+      id: service.queue_id,
+      service_id: service.id,
+      service_name: service.name,
+      status: service.queue_status,
+    } : null);
+  }, [services, selectedServiceId, onQueueChange]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

@@ -18,13 +18,15 @@ const TokenStatus = () => {
 
   useEffect(() => {
     let isMounted = true;
-    let intervalId;
+    if (cancelling) return;
+    let timer;
 
     const loadTokenStatus = async (showLoading = false) => {
       if (showLoading) {
         setLoading(true);
       }
 
+      let repeat = true;
       try {
         const data = await getTokenStatus(queueId, tokenId);
 
@@ -38,13 +40,14 @@ const TokenStatus = () => {
 
         // Stop polling once the token is no longer active.
         if (data.status !== 'WAITING' && data.status !== 'SERVING') {
-          clearInterval(intervalId);
+          repeat = false;
         }
       } catch (error) {
         if (isMounted) {
           setError(error.message);
         }
       } finally {
+        if (isMounted && repeat) timer = setTimeout(loadTokenStatus, 5000);
         if (isMounted && showLoading) {
           setLoading(false);
         }
@@ -54,16 +57,11 @@ const TokenStatus = () => {
     // Load immediately when the page opens.
     loadTokenStatus(true);
 
-    // Refresh every 5 seconds.
-    intervalId = setInterval(() => {
-      loadTokenStatus(false);
-    }, 5000);
-
     return () => {
       isMounted = false;
-      clearInterval(intervalId);
+      clearTimeout(timer);
     };
-  }, [queueId, tokenId]);
+  }, [queueId, tokenId, cancelling]);
 
   const handleCancelToken = async () => {
     setCancelling(true);

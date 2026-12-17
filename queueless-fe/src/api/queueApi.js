@@ -1,21 +1,10 @@
+import { read, mutate } from './read';
 import { API_BASE_URL } from './baseUrl';
-
-export const getQueueByService = async (serviceId) => {
-  const response = await fetch(`${API_BASE_URL}/services/${serviceId}/queue`);
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch service queue');
-  }
-
-  return data;
-};
 
 export const joinQueue = async (queueId) => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
-  const response = await fetch(`${API_BASE_URL}/queues/${queueId}/join`, {
+  const response = await mutate(`${API_BASE_URL}/queues/${queueId}/join`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authData?.token}`,
@@ -32,13 +21,11 @@ export const joinQueue = async (queueId) => {
 };
 
 export const getTokenStatus = async (queueId, tokenId) => {
-  const response = await fetch(
+  const { ok, data } = await read(
     `${API_BASE_URL}/queues/${queueId}/tokens/${tokenId}/status`
   );
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch token status');
   }
 
@@ -48,7 +35,7 @@ export const getTokenStatus = async (queueId, tokenId) => {
 export const cancelToken = async (tokenId) => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
-  const response = await fetch(`${API_BASE_URL}/tokens/${tokenId}/cancel`, {
+  const response = await mutate(`${API_BASE_URL}/tokens/${tokenId}/cancel`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authData?.token}`,
@@ -86,15 +73,13 @@ export const getQueueHistory = async (signal) => {
 export const getActiveQueueTokens = async () => {
   const authData = JSON.parse(localStorage.getItem('queueless_auth'));
 
-  const response = await fetch(`${API_BASE_URL}/users/me/active-queues`, {
+  const { ok, data } = await read(`${API_BASE_URL}/users/me/active-queues`, {
     headers: {
       Authorization: `Bearer ${authData?.token}`,
     },
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
+  if (!ok) {
     throw new Error(data.message || 'Failed to fetch active queues');
   }
 

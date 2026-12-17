@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getQueueStatistics,
   getQueueTokens,
@@ -12,6 +12,7 @@ export default function useQueueSnapshot(
   { stats = false, list = true, busy = false, revision = 0 } = {}
 ) {
   const [snapshot, setSnapshot] = useState(null);
+  const initialized = useRef(false);
   const id = queue?.id;
   const serviceId = queue?.service_id;
 
@@ -19,12 +20,15 @@ export default function useQueueSnapshot(
     if (!id || busy) return;
     let active = true;
     let timer;
+    // The service list includes fresh status only on initial navigation.
+    let first = !initialized.current && revision === 0;
+    initialized.current = true;
     async function refresh() {
       try {
         const [tokens, statistics, current] = await Promise.all([
           list ? getQueueTokens(id) : [],
           stats ? getQueueStatistics(id) : null,
-          serviceId && list ? getServiceQueue(serviceId) : null,
+          !first && serviceId && list ? getServiceQueue(serviceId) : null,
         ]);
         if (active)
           setSnapshot({
@@ -37,6 +41,7 @@ export default function useQueueSnapshot(
       } catch (error) {
         if (active) setSnapshot({ id, revision, error: error.message });
       } finally {
+        first = false;
         if (active) timer = setTimeout(refresh, 5000);
       }
     }

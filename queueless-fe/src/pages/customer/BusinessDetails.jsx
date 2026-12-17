@@ -9,13 +9,19 @@ import {
 
 import {
   getActiveQueueTokens,
-  getQueueByService,
   joinQueue,
 } from '../../api/queueApi';
 
 import BackButton from '../../components/common/BackButton';
 
 import './BusinessDetails.scss';
+
+function queuesFor(services) {
+  return Object.fromEntries(services.map((service) => [
+    service.id,
+    service.queue_id ? { id: service.queue_id, status: service.queue_status } : null,
+  ]));
+}
 
 const BusinessDetails = () => {
   const { id } = useParams();
@@ -77,38 +83,7 @@ const BusinessDetails = () => {
         setTokenStatuses({});
         setActiveTokensByService(activeTokenMap);
 
-        /*
-         * Fetch queue information for every service.
-         */
-        const queueResults = await Promise.all(
-          servicesData.map(async (service) => {
-            try {
-              const queue = await getQueueByService(service.id);
-
-              return {
-                serviceId: service.id,
-                queue,
-              };
-            } catch {
-              return {
-                serviceId: service.id,
-                queue: null,
-              };
-            }
-          })
-        );
-
-        if (!isMounted) {
-          return;
-        }
-
-        const queueMap = {};
-
-        queueResults.forEach(({ serviceId, queue }) => {
-          queueMap[serviceId] = queue;
-        });
-
-        setQueues(queueMap);
+        setQueues(queuesFor(servicesData));
       } catch (error) {
         if (isMounted) {
           setError(error.message);
@@ -136,6 +111,7 @@ const BusinessDetails = () => {
 
     let isMounted = true;
 
+    let timer;
     const loadTokenStatuses = async () => {
       try {
         const results = await Promise.all(
@@ -181,16 +157,17 @@ const BusinessDetails = () => {
         }
       } catch {
         // Keep existing token information if refresh fails.
+      } finally {
+        if (isMounted) timer = setTimeout(loadTokenStatuses, 5000);
       }
     };
 
     loadTokenStatuses();
 
-    const intervalId = setInterval(loadTokenStatuses, 5000);
 
     return () => {
       isMounted = false;
-      clearInterval(intervalId);
+      clearTimeout(timer);
     };
   }, [activeTokensByService]);
 
@@ -199,18 +176,18 @@ const BusinessDetails = () => {
     let active = true;
     let timer;
     async function refresh() {
-      const updates = await Promise.all(services.map(async (service) => {
-        const queue = await getQueueByService(service.id).catch(() => null);
-        return [service.id, queue];
-      }));
+      const updates = await getBusinessServices(id).catch(() => null);
       if (active) {
-        setQueues((previous) => ({ ...previous, ...Object.fromEntries(updates.filter(([, queue]) => queue)) }));
+        if (updates) {
+          setServices(updates);
+          setQueues(queuesFor(updates));
+        }
         timer = setTimeout(refresh, 10000);
       }
     }
     timer = setTimeout(refresh, 10000);
     return () => { active = false; clearTimeout(timer); };
-  }, [services]);
+  }, [id, services.length]);
 
   const handleJoinQueue = async (serviceId) => {
     const queue = queues[serviceId];
