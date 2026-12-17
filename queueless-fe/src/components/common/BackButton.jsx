@@ -2,11 +2,11 @@ import { useNavigate } from 'react-router-dom';
 
 import './BackButton.scss';
 
-const BackButton = ({ label = 'Back' }) => {
+const BackButton = ({ label = 'Back', to }) => {
   const navigate = useNavigate();
 
   const handleBack = () => {
-    navigate(-1);
+    navigate(to ?? -1);
   };
 
   return (

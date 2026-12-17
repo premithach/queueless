@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import useQueueSnapshot from '../../hooks/useQueueSnapshot';
 
 import {
   callNextCustomer,
   cancelCurrentCustomer,
   completeCurrentCustomer,
-  getQueueTokens,
   skipCurrentCustomer,
   updateQueueStatus,
 } from '../../api/businessApi';
@@ -17,54 +17,23 @@ import BackButton from '../../components/common/BackButton';
 import './BusinessQueue.scss';
 
 const BusinessQueue = () => {
-  const [tokens, setTokens] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [queue, setQueue] = useState(null);
   const [callingNext, setCallingNext] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const [queueStatus, setQueueStatus] = useState('');
   const [statusLoading, setStatusLoading] = useState(false);
   const [serviceRefreshKey, setServiceRefreshKey] = useState(0);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!queue?.id) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const loadQueueTokens = async () => {
-      setLoading(true);
-      setError('');
-      setTokens([]);
-
-      try {
-        const data = await getQueueTokens(queue.id);
-
-        if (isMounted) {
-          setTokens(data);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadQueueTokens();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [queue]);
+  const [revision, setRevision] = useState(0);
+  const busy = callingNext || actionLoading || statusLoading;
+  const { tokens, loading, status: queueStatus, error: refreshError } =
+    useQueueSnapshot(queue, { busy, revision });
+  const canCall = queueStatus === 'OPEN' && !busy && !loading &&
+    tokens.some((token) => token.status === 'WAITING') &&
+    !tokens.some((token) => token.status === 'SERVING');
 
   const handleCallNext = async () => {
-    if (!queue?.id) {
+    if (!queue?.id || !canCall) {
       return;
     }
 
@@ -73,19 +42,16 @@ const BusinessQueue = () => {
 
     try {
       await callNextCustomer(queue.id);
-
-      const updatedTokens = await getQueueTokens(queue.id);
-
-      setTokens(updatedTokens);
     } catch (error) {
       setError(error.message);
     } finally {
+      setRevision((value) => value + 1);
       setCallingNext(false);
     }
   };
 
   const handleCustomerAction = async (action) => {
-    if (!queue?.id) {
+    if (!queue?.id || busy) {
       return;
     }
 
@@ -104,19 +70,16 @@ const BusinessQueue = () => {
       if (action === 'cancel') {
         await cancelCurrentCustomer(queue.id);
       }
-
-      const updatedTokens = await getQueueTokens(queue.id);
-
-      setTokens(updatedTokens);
     } catch (error) {
       setError(error.message);
     } finally {
+      setRevision((value) => value + 1);
       setActionLoading(false);
     }
   };
 
   const handleQueueStatusChange = async (status) => {
-    if (!queue?.id) {
+    if (!queue?.id || busy) {
       return;
     }
 
@@ -124,27 +87,18 @@ const BusinessQueue = () => {
     setError('');
 
     try {
-      const updatedQueue = await updateQueueStatus(
-        queue.id,
-        status
-      );
-
-      setQueueStatus(updatedQueue.status);
-
-      setQueue((previousQueue) => ({
-        ...previousQueue,
-        status: updatedQueue.status,
-      }));
+      await updateQueueStatus(queue.id, status);
     } catch (error) {
       setError(error.message);
     } finally {
+      setRevision((value) => value + 1);
       setStatusLoading(false);
     }
   };
 
   const handleQueueChange = useCallback((selectedQueue) => {
     setQueue(selectedQueue);
-    setQueueStatus(selectedQueue.status);
+    setError('');
   }, []);
 
   const handleServiceCreated = useCallback(() => {
@@ -197,13 +151,13 @@ const BusinessQueue = () => {
 
       {loading && <p>Loading queue...</p>}
 
-      {error && (
+      {(error || refreshError) && (
         <p className="error-message">
-          {error}
+          {error || refreshError}
         </p>
       )}
 
-      {queue && (
+      {queue && !loading && !refreshError && (
         <>
           <div className="queue-actions">
             {queueStatus === 'OPEN' && (
@@ -213,7 +167,7 @@ const BusinessQueue = () => {
                 onClick={() =>
                   handleQueueStatusChange('PAUSED')
                 }
-                disabled={statusLoading}
+                disabled={busy || loading || Boolean(refreshError)}
               >
                 {statusLoading
                   ? 'Pausing...'
@@ -228,7 +182,7 @@ const BusinessQueue = () => {
                 onClick={() =>
                   handleQueueStatusChange('OPEN')
                 }
-                disabled={statusLoading}
+                disabled={busy || loading || Boolean(refreshError)}
               >
                 {statusLoading
                   ? 'Resuming...'
@@ -240,10 +194,7 @@ const BusinessQueue = () => {
               type="button"
               className="call-next-button"
               onClick={handleCallNext}
-              disabled={
-                callingNext ||
-                Boolean(currentCustomer)
-              }
+              disabled={!canCall}
             >
               {callingNext
                 ? 'Calling...'
@@ -297,7 +248,7 @@ const BusinessQueue = () => {
                         'complete'
                       )
                     }
-                    disabled={actionLoading}
+                    disabled={busy || loading || Boolean(refreshError)}
                   >
                     Complete
                   </button>
@@ -308,7 +259,7 @@ const BusinessQueue = () => {
                     onClick={() =>
                       handleCustomerAction('skip')
                     }
-                    disabled={actionLoading}
+                    disabled={busy || loading || Boolean(refreshError)}
                   >
                     Skip
                   </button>
@@ -319,7 +270,7 @@ const BusinessQueue = () => {
                     onClick={() =>
                       handleCustomerAction('cancel')
                     }
-                    disabled={actionLoading}
+                    disabled={busy || loading || Boolean(refreshError)}
                   >
                     Cancel
                   </button>

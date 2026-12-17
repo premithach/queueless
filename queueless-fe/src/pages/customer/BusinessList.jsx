@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
+  getBusinessCategories,
   getBusinesses,
   getBusinessesByCategory,
   getMyActiveQueues,
@@ -10,76 +11,91 @@ import {
 
 import './BusinessList.scss';
 
-const categories = ['All', 'Hospital', 'Clinic', 'Salon', 'Restaurant', 'Bank'];
-
 const BusinessList = () => {
   const navigate = useNavigate();
 
-  const [businesses, setBusinesses] = useState([]);
-  const [activeQueues, setActiveQueues] = useState([]);
+  const [categoryError, setCategoryError] = useState('');
+  const [categories, setCategories] = useState(['All']);
+  useEffect(() => {
+    let active = true;
+    getBusinessCategories()
+      .then((rows) => {
+        if (active) setCategories(['All', ...rows.map((row) => row.name)]);
+      })
+      .catch(() => {
+        if (active) setCategoryError('Could not load business categories.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-
-  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [directory, setDirectory] = useState(null);
+  const [activeQueues, setActiveQueues] = useState([]);
   const [activeQueuesLoading, setActiveQueuesLoading] = useState(true);
-
-  const [error, setError] = useState('');
   const [activeQueuesError, setActiveQueuesError] = useState('');
 
-  const loadBusinesses = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const key = JSON.stringify([searchTerm, selectedCategory, revision]);
+  const loading = directory?.key !== key;
+  const businesses = directory?.rows ?? [];
+  const error = !loading && directory?.error;
 
-    try {
-      let data;
+  useEffect(() => {
+    let active = true;
+    const term = searchTerm.trim();
+    const request = term
+      ? searchBusinesses(term)
+      : selectedCategory === 'All'
+        ? getBusinesses()
+        : getBusinessesByCategory(selectedCategory);
+    request
+      .then((rows) => {
+        if (active) setDirectory({ key, rows });
+      })
+      .catch((err) => {
+        if (active) setDirectory({ key, error: err.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [key, searchTerm, selectedCategory]);
 
-      if (searchTerm.trim()) {
-        data = await searchBusinesses(searchTerm.trim());
-      } else if (selectedCategory !== 'All') {
-        data = await getBusinessesByCategory(selectedCategory);
-      } else {
-        data = await getBusinesses();
+  useEffect(() => {
+    let active = true;
+    let timer;
+    async function refresh() {
+      try {
+        const rows = await getMyActiveQueues();
+        if (active) {
+          setActiveQueues(rows);
+          setActiveQueuesError('');
+        }
+      } catch (err) {
+        if (active) setActiveQueuesError(err.message);
+      } finally {
+        if (active) {
+          setActiveQueuesLoading(false);
+          timer = setTimeout(refresh, 10000);
+        }
       }
-
-      setBusinesses(data);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
     }
-  }, [searchTerm, selectedCategory]);
-
-  const loadActiveQueues = useCallback(async () => {
-    setActiveQueuesLoading(true);
-    setActiveQueuesError('');
-
-    try {
-      const data = await getMyActiveQueues();
-
-      setActiveQueues(data);
-    } catch (error) {
-      setActiveQueuesError(error.message);
-    } finally {
-      setActiveQueuesLoading(false);
-    }
+    refresh();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
-
-  useEffect(() => {
-    loadBusinesses();
-  }, [loadBusinesses]);
-
-  useEffect(() => {
-    loadActiveQueues();
-  }, [loadActiveQueues]);
 
   const handleSearch = (event) => {
     event.preventDefault();
-
-    loadBusinesses();
+    setRevision((value) => value + 1);
   };
 
   const handleCategoryChange = (category) => {
+    setSearchTerm('');
     setSelectedCategory(category);
   };
 
@@ -103,7 +119,9 @@ const BusinessList = () => {
 
       {/* Active Queues */}
 
-      {(activeQueuesLoading || activeQueues.length > 0) && (
+      {(activeQueuesLoading ||
+        activeQueuesError ||
+        activeQueues.length > 0) && (
         <section className="active-queues">
           <div className="active-queues__header">
             <div>
@@ -148,7 +166,10 @@ const BusinessList = () => {
 
                           <span className="active-queue-card__status">
                             <span />
-                            {queue.status}
+                            {queue.queue_status === 'PAUSED' &&
+                            queue.status === 'WAITING'
+                              ? 'PAUSED'
+                              : queue.status}
                           </span>
                         </div>
 
@@ -186,14 +207,17 @@ const BusinessList = () => {
         <input
           type="text"
           value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
+          onChange={(event) => {
+            setSelectedCategory('All');
+            setSearchTerm(event.target.value);
+          }}
           placeholder="Search businesses..."
         />
 
         <button type="submit">Search</button>
       </form>
 
-      {/* Categories */}
+      {categoryError && <div role="alert">{categoryError}</div>}
 
       <div className="business-list__categories">
         {categories.map((category) => (

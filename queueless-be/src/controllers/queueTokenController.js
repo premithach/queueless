@@ -32,11 +32,17 @@ function getStatus(req, res, queueId, tokenId) {
         sendJson(res, 200, {
           token_number: token.token_number,
           status: token.status,
+          business_id: token.business_id,
+          queue_status: token.queue_status,
+          // Customers can withdraw only while waiting, operators cancel after calling.
+          cancelled_by: token.status === 'CANCELLED'
+            ? (token.called_at ? 'BUSINESS' : 'CUSTOMER')
+            : null,
           business_name: token.business_name,
           service_name: token.service_name,
           people_ahead: waitData.peopleAhead,
           average_service_time: waitData.averageServiceTime,
-          estimated_wait_minutes: waitData.estimatedWaitMinutes,
+          estimated_wait_minutes: token.queue_status === 'PAUSED' ? null : waitData.estimatedWaitMinutes,
         });
       }
     );

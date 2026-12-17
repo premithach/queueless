@@ -1,11 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import useQueueSnapshot from '../../hooks/useQueueSnapshot';
 
 import { useNavigate } from 'react-router-dom';
-
-import {
-  getQueueStatistics,
-  getQueueTokens,
-} from '../../api/businessApi';
 
 import BusinessServiceSelector from '../../components/business/BusinessServiceSelector';
 
@@ -15,55 +11,8 @@ const BusinessDashboard = () => {
   const navigate = useNavigate();
 
   const [queue, setQueue] = useState(null);
-  const [statistics, setStatistics] = useState(null);
-  const [tokens, setTokens] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleQueueChange = useCallback((selectedQueue) => {
-    setQueue(selectedQueue);
-  }, []);
-
-  useEffect(() => {
-    if (!queue?.id) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const loadDashboard = async () => {
-      setLoading(true);
-      setError('');
-      setStatistics(null);
-      setTokens([]);
-
-      try {
-        const [statisticsData, tokensData] = await Promise.all([
-          getQueueStatistics(queue.id),
-          getQueueTokens(queue.id),
-        ]);
-
-        if (isMounted) {
-          setStatistics(statisticsData);
-          setTokens(tokensData);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadDashboard();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [queue]);
+  const { statistics, tokens, loading, error, status } = useQueueSnapshot(queue, { stats: true });
+  const handleQueueChange = useCallback((selected) => setQueue(selected), []);
 
   const waitingCustomers = tokens.filter(
     (token) => token.status === 'WAITING'
@@ -88,11 +37,11 @@ const BusinessDashboard = () => {
 
         {queue && (
           <div
-            className={`dashboard-queue-status dashboard-queue-status--${queue.status.toLowerCase()}`}
+            className={`dashboard-queue-status dashboard-queue-status--${status.toLowerCase()}`}
           >
             <span className="status-dot" />
 
-            <span>{queue.status}</span>
+            <span>{status}</span>
           </div>
         )}
       </div>
@@ -102,19 +51,6 @@ const BusinessDashboard = () => {
           onQueueChange={handleQueueChange}
         />
       </div>
-
-      {!queue && !loading && (
-        <div className="dashboard-empty">
-          <div className="dashboard-empty__icon">Q</div>
-
-          <h2>Select a service</h2>
-
-          <p>
-            Select a service above to view its queue
-            information and customer activity.
-          </p>
-        </div>
-      )}
 
       {loading && (
         <div className="dashboard-message">
@@ -164,7 +100,7 @@ const BusinessDashboard = () => {
               </strong>
 
               <span className="stat-description">
-                Customers served in this queue
+                Total visits to this queue
               </span>
             </div>
 

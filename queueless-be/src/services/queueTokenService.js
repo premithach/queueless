@@ -149,6 +149,7 @@ function getTokenById(tokenId, callback) {
   const query = `
     SELECT
       queue_tokens.*,
+      queues.status AS queue_status,
       queues.business_id,
       queues.service_id,
       businesses.name AS business_name,
@@ -276,15 +277,19 @@ function cancelToken(tokenId, userId, callback) {
     const updateQuery = `
         UPDATE queue_tokens
         SET status = 'CANCELLED'
-        WHERE id = ?
+        WHERE id = ? AND status = 'WAITING'
       `;
 
-    db.query(updateQuery, [tokenId], (error) => {
+    db.query(updateQuery, [tokenId], (error, result) => {
       if (error) {
         callback(error, null);
         return;
       }
 
+      if (!result.affectedRows) {
+        callback(null, { error: 'TOKEN_CANNOT_BE_CANCELLED' });
+        return;
+      }
       callback(null, {
         id: token.id,
         queue_id: token.queue_id,
@@ -459,10 +464,10 @@ function getQueueStatistics(queueId, businessId, callback) {
           CASE
             WHEN queue_tokens.called_at IS NOT NULL
             THEN TIMESTAMPDIFF(
-              MINUTE,
+              SECOND,
               queue_tokens.joined_at,
               queue_tokens.called_at
-            )
+            ) / 60.0
           END
         ) AS average_wait_time,
   
@@ -472,10 +477,10 @@ function getQueueStatistics(queueId, businessId, callback) {
             AND queue_tokens.completed_at IS NOT NULL
             AND queue_tokens.called_at IS NOT NULL
             THEN TIMESTAMPDIFF(
-              MINUTE,
+              SECOND,
               queue_tokens.called_at,
               queue_tokens.completed_at
-            )
+            ) / 60.0
           END
         ) AS average_service_time
   
@@ -501,8 +506,8 @@ function getQueueStatistics(queueId, businessId, callback) {
       completed: Number(statistics.completed || 0),
       skipped: Number(statistics.skipped || 0),
       cancelled: Number(statistics.cancelled || 0),
-      average_wait_time: Number(statistics.average_wait_time || 0),
-      average_service_time: Number(statistics.average_service_time || 0),
+      average_wait_time: Number(Number(statistics.average_wait_time || 0).toFixed(2)),
+      average_service_time: Number(Number(statistics.average_service_time || 0).toFixed(2)),
     });
   });
 }

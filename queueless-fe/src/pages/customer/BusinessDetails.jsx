@@ -165,7 +165,20 @@ const BusinessDetails = () => {
           }
         });
 
-        setTokenStatuses(statusMap);
+        setTokenStatuses((previous) => ({ ...previous, ...statusMap }));
+        const finished = activeTokens.filter((token) => {
+          const state = statusMap[token.id]?.status;
+          return state && !['WAITING', 'SERVING'].includes(state);
+        });
+        if (finished.length) {
+          setActiveTokensByService((previous) => {
+            const next = { ...previous };
+            for (const token of finished) {
+              if (next[token.service_id]?.id === token.id) delete next[token.service_id];
+            }
+            return next;
+          });
+        }
       } catch {
         // Keep existing token information if refresh fails.
       }
@@ -173,13 +186,31 @@ const BusinessDetails = () => {
 
     loadTokenStatuses();
 
-    const intervalId = setInterval(loadTokenStatuses, 10000);
+    const intervalId = setInterval(loadTokenStatuses, 5000);
 
     return () => {
       isMounted = false;
       clearInterval(intervalId);
     };
   }, [activeTokensByService]);
+
+  useEffect(() => {
+    if (!services.length) return;
+    let active = true;
+    let timer;
+    async function refresh() {
+      const updates = await Promise.all(services.map(async (service) => {
+        const queue = await getQueueByService(service.id).catch(() => null);
+        return [service.id, queue];
+      }));
+      if (active) {
+        setQueues((previous) => ({ ...previous, ...Object.fromEntries(updates.filter(([, queue]) => queue)) }));
+        timer = setTimeout(refresh, 10000);
+      }
+    }
+    timer = setTimeout(refresh, 10000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [services]);
 
   const handleJoinQueue = async (serviceId) => {
     const queue = queues[serviceId];
@@ -310,6 +341,7 @@ const BusinessDetails = () => {
        */}
       {businessActiveTokens.map((token) => {
         const liveStatus = tokenStatuses[token.id];
+        const paused = (liveStatus?.queue_status ?? token.queue_status) === 'PAUSED';
 
         return (
           <div key={token.id} className="business-token">
@@ -325,7 +357,7 @@ const BusinessDetails = () => {
                   <span>{liveStatus?.people_ahead ?? 0} people ahead</span>
 
                   <span>
-                    {liveStatus?.estimated_wait_minutes ?? 0} min wait
+                    {paused ? 'Queue paused' : liveStatus ? liveStatus.estimated_wait_minutes + ' min wait' : 'Updating?'}
                   </span>
                 </div>
 
@@ -429,7 +461,7 @@ const BusinessDetails = () => {
                             <p>
                               Token #{activeToken.token_number}
                               {' · '}
-                              {activeToken.status}
+                              {tokenStatuses[activeToken.id]?.status ?? activeToken.status}
                             </p>
                           </div>
                         </div>

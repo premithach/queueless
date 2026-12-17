@@ -90,7 +90,7 @@ const TokenStatus = () => {
   if (loading) {
     return (
       <div className="token-status">
-        <BackButton label="Back to Business Details" />
+        <BackButton label="Back to Businesses" to="/businesses" />
 
         <div className="token-status__message">
           Loading token status...
@@ -102,7 +102,7 @@ const TokenStatus = () => {
   if (error && !token) {
     return (
       <div className="token-status">
-        <BackButton label="Back to Business Details" />
+        <BackButton label="Back to Businesses" to="/businesses" />
 
         <div className="token-status__error">{error}</div>
       </div>
@@ -112,7 +112,7 @@ const TokenStatus = () => {
   if (!token) {
     return (
       <div className="token-status">
-        <BackButton label="Back to Business Details" />
+        <BackButton label="Back to Businesses" to="/businesses" />
 
         <div className="token-status__message">
           Token not found.
@@ -121,6 +121,8 @@ const TokenStatus = () => {
     );
   }
 
+  const paused = token.queue_status === 'PAUSED';
+  const businessCancelled = token.cancelled_by === 'BUSINESS';
   const statusClass = token.status.toLowerCase();
 
   const isActive =
@@ -129,7 +131,10 @@ const TokenStatus = () => {
 
   return (
     <div className="token-status">
-      <BackButton label="Back to Business Details" />
+      <BackButton
+        label={token.business_id ? 'Back to Business Details' : 'Back to Businesses'}
+        to={token.business_id ? `/businesses/${token.business_id}` : '/businesses'}
+      />
 
       <div className="token-status__header">
         <p className="token-status__eyebrow">YOUR QUEUE</p>
@@ -199,7 +204,7 @@ const TokenStatus = () => {
                 <span>Estimated wait</span>
 
                 <strong>
-                  {token.estimated_wait_minutes} min
+                  {paused ? 'Paused' : token.estimated_wait_minutes + ' min'}
                 </strong>
               </div>
 
@@ -213,9 +218,10 @@ const TokenStatus = () => {
             </div>
 
             <div className="token-card__info">
-              <p>
-                Please stay nearby. We'll notify you when it's
-                your turn.
+              <p role="status">
+                {paused
+                  ? 'Queue paused. Your place is saved. Wait estimates will resume when the queue reopens.'
+                  : "Please stay nearby. We'll notify you when it's your turn."}
               </p>
             </div>
 
@@ -260,10 +266,10 @@ const TokenStatus = () => {
           <div className="cancelled-state">
             <div className="cancelled-state__icon">×</div>
 
-            <h2>Queue left</h2>
+            <h2>{businessCancelled ? 'Cancelled by business' : 'Queue left'}</h2>
 
             <p>
-              You are no longer in this queue.
+              {businessCancelled ? 'The business cancelled your token.' : 'You are no longer in this queue.'}
             </p>
           </div>
         )}

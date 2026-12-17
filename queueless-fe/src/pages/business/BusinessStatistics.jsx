@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-
-import { getQueueStatistics } from '../../api/businessApi';
+import { useCallback, useState } from 'react';
+import useQueueSnapshot from '../../hooks/useQueueSnapshot';
 
 import BusinessServiceSelector from '../../components/business/BusinessServiceSelector';
 
@@ -10,49 +9,8 @@ import './BusinessStatistics.scss';
 
 const BusinessStatistics = () => {
   const [queue, setQueue] = useState(null);
-  const [statistics, setStatistics] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleQueueChange = useCallback((selectedQueue) => {
-    setQueue(selectedQueue);
-  }, []);
-
-  useEffect(() => {
-    if (!queue?.id) {
-      return;
-    }
-
-    let isMounted = true;
-
-    const loadStatistics = async () => {
-      setLoading(true);
-      setError('');
-      setStatistics(null);
-
-      try {
-        const data = await getQueueStatistics(queue.id);
-
-        if (isMounted) {
-          setStatistics(data);
-        }
-      } catch (error) {
-        if (isMounted) {
-          setError(error.message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadStatistics();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [queue]);
+  const { statistics, loading, error } = useQueueSnapshot(queue, { stats: true, list: false });
+  const handleQueueChange = useCallback((selected) => setQueue(selected), []);
 
   const getNumber = (value) => Number(value) || 0;
 
@@ -96,11 +54,6 @@ const BusinessStatistics = () => {
   const cancelledPercentage =
     statusTotal > 0
       ? (cancelled / statusTotal) * 100
-      : 0;
-
-  const activePercentage =
-    statusTotal > 0
-      ? (activeCustomers / statusTotal) * 100
       : 0;
 
   const maxPerformanceValue = Math.max(
