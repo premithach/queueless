@@ -7,7 +7,7 @@ const CustomerLayout = () => {
     <>
       <CustomerNavbar />
 
-      <main>
+      <main className="customer-content">
         <Outlet />
       </main>
     </>
