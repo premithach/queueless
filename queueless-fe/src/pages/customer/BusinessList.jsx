@@ -199,6 +199,7 @@ const BusinessList = () => {
         {categories.map((category) => (
           <button
             key={category}
+            aria-pressed={selectedCategory === category}
             type="button"
             className={
               selectedCategory === category
