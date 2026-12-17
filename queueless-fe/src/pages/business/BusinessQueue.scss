@@ -251,6 +251,17 @@
     }
   }
 
+  @media (max-width: 380px) {
+    .current-customer .customer-actions {
+      flex-direction: column;
+
+      button {
+        flex: auto;
+        min-height: 40px;
+      }
+    }
+  }
+
   @media (max-width: 600px) {
     .service-selector-container {
       select {

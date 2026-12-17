@@ -350,6 +350,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        text-align: left;
         gap: 24px;
         padding: 20px 0;
         border-bottom: 1px solid #eee;
@@ -447,14 +448,25 @@
 
     .performance-chart {
       gap: 28px;
+
+      &__top {
+        text-align: left;
+        gap: 12px;
+
+        strong {
+          white-space: nowrap;
+        }
+      }
     }
 
     .performance-card {
       .performance-list {
         .performance-row {
-          align-items: flex-start;
-          flex-direction: column;
           gap: 12px;
+
+          strong {
+            font-size: 18px;
+          }
         }
       }
     }

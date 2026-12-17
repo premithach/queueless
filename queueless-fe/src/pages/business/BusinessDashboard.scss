@@ -601,7 +601,34 @@
     }
 
     .stats-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card,
+    .dashboard-card,
+    .selected-service,
+    .service-selector-container {
+      padding: 14px;
+    }
+
+    .dashboard-header,
+    .service-selector-container,
+    .selected-service {
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-label {
+      display: grid;
+      place-items: center;
+      min-height: 2.5em;
+      line-height: 1.25;
+    }
+
+    .stat-value {
+      font-size: 24px;
     }
 
     .service-selector-container select {
@@ -621,13 +648,12 @@
     }
 
     .performance-row {
-      align-items: flex-start;
-      flex-direction: column;
       gap: 8px;
+      text-align: left;
     }
 
     .performance-row strong {
-      align-self: flex-end;
+      white-space: nowrap;
     }
 
     .waiting-item__status {

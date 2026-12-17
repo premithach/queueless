@@ -342,6 +342,8 @@
   }
 
   &__info {
+    text-align: left;
+    overflow-wrap: anywhere;
     min-width: 0;
   }
 
@@ -420,6 +422,15 @@
   .active-queue-card {
     align-items: stretch;
     flex-direction: column;
+
+    &__main {
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    &__meta {
+      gap: 2px 12px;
+    }
 
     > button {
       width: 100%;

@@ -294,3 +294,18 @@
     }
   }
 }
+
+@media (max-width: 480px) {
+  .service-form {
+    padding: 14px;
+
+    &__time input {
+      min-width: 0;
+    }
+
+    &__actions {
+      flex-direction: column;
+      gap: 8px;
+    }
+  }
+}

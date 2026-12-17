@@ -1,4 +1,6 @@
 .business-details {
+  text-align: left;
+  overflow-wrap: anywhere;
   max-width: 1200px;
   margin: 0 auto;
   padding: 32px;
@@ -210,7 +212,8 @@
   }
 }
 
-.active-queue-card {
+.business-token {
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -262,7 +265,20 @@
     font-size: 13px;
   }
 
-  &__info span {
+  &__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 6px 0;
+
+    span {
+      color: #666;
+      font-size: 12px;
+      font-weight: 500;
+    }
+  }
+
+  &__info > div > span {
     display: inline-block;
     color: #166534;
     font-size: 12px;
@@ -291,6 +307,7 @@
    ========================================================= */
 
 .services-section {
+  margin-top: 28px;
   &__header {
     display: flex;
     align-items: flex-end;
@@ -532,7 +549,8 @@
     &__header {
       align-items: flex-start;
       flex-direction: column;
-      padding: 22px;
+      gap: 12px;
+      padding: 18px;
     }
 
     &__header h1 {
@@ -561,6 +579,10 @@
   }
 
   .service-card {
+    &__top {
+      gap: 12px;
+    }
+
     &--joined {
       border-color: #bfdbfe;
       background: #f8fbff;
@@ -585,24 +607,12 @@
     }
   }
 
-  .active-queue-card {
+  .business-token {
     align-items: flex-start;
     flex-direction: column;
 
     &__button {
       width: 100%;
-    }
-
-    &__stats {
-      display: flex;
-      gap: 12px;
-      margin: 6px 0;
-
-      span {
-        color: #666;
-        font-size: 12px;
-        font-weight: 500;
-      }
     }
   }
 }

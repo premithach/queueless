@@ -26,11 +26,11 @@ const BusinessNavbar = () => {
         <Link to="/business/queue-history">Queue History</Link>
 
         <Link to="/business/statistics">Statistics</Link>
-
-        <button type="button" onClick={handleLogout}>
-          Logout
-        </button>
       </div>
+
+      <button type="button" onClick={handleLogout}>
+        Logout
+      </button>
     </nav>
   );
 };

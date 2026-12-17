@@ -418,16 +418,10 @@
       }
     }
   
-    .history-filters {
-      overflow-x: auto;
-      flex-wrap: nowrap;
-      padding-bottom: 4px;
-    }
-  
     .history-filter {
-      flex-shrink: 0;
+      padding: 9px 12px;
     }
-  
+
     .history-card {
       padding: 16px;
   

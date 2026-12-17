@@ -92,25 +92,25 @@ const BusinessQueueHistory = () => {
               <table className="history-table">
                 <thead>
                   <tr>
-                    <th>Token</th>
-                    <th>Customer</th>
-                    <th>Status</th>
-                    <th>Joined</th>
-                    <th>Called</th>
-                    <th>Completed</th>
+                    <th scope="col">Token</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Joined</th>
+                    <th scope="col">Called</th>
+                    <th scope="col">Completed</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {history.map((token) => (
                     <tr key={token.id}>
-                      <td>
+                      <td data-label="Token">
                         <strong>#{token.token_number}</strong>
                       </td>
 
-                      <td>{token.customer_name}</td>
+                      <td data-label="Customer">{token.customer_name}</td>
 
-                      <td>
+                      <td data-label="Status">
                         <span
                           className={`history-status status-${token.status.toLowerCase()}`}
                         >
@@ -118,15 +118,15 @@ const BusinessQueueHistory = () => {
                         </span>
                       </td>
 
-                      <td>{new Date(token.joined_at).toLocaleString()}</td>
+                      <td data-label="Joined">{new Date(token.joined_at).toLocaleString()}</td>
 
-                      <td>
+                      <td data-label="Called">
                         {token.called_at
                           ? new Date(token.called_at).toLocaleString()
                           : '-'}
                       </td>
 
-                      <td>
+                      <td data-label="Completed">
                         {token.completed_at
                           ? new Date(token.completed_at).toLocaleString()
                           : '-'}

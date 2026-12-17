@@ -74,6 +74,7 @@ const BusinessDetails = () => {
           activeTokenMap[token.service_id] = token;
         });
 
+        setTokenStatuses({});
         setActiveTokensByService(activeTokenMap);
 
         /*
@@ -130,7 +131,6 @@ const BusinessDetails = () => {
     const activeTokens = Object.values(activeTokensByService);
 
     if (activeTokens.length === 0) {
-      setTokenStatuses({});
       return;
     }
 
@@ -312,16 +312,16 @@ const BusinessDetails = () => {
         const liveStatus = tokenStatuses[token.id];
 
         return (
-          <div key={token.id} className="active-queue-card">
-            <div className="active-queue-card__info">
-              <span className="active-queue-card__check">✓</span>
+          <div key={token.id} className="business-token">
+            <div className="business-token__info">
+              <span className="business-token__check">✓</span>
 
               <div>
                 <h3>{token.service_name}</h3>
 
                 <p>Token #{liveStatus?.token_number || token.token_number}</p>
 
-                <div className="active-queue-card__stats">
+                <div className="business-token__stats">
                   <span>{liveStatus?.people_ahead ?? 0} people ahead</span>
 
                   <span>
@@ -335,7 +335,7 @@ const BusinessDetails = () => {
 
             <button
               type="button"
-              className="active-queue-card__button"
+              className="business-token__button"
               onClick={() => handleViewToken(token)}
             >
               View Token
