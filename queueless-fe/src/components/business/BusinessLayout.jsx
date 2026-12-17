@@ -7,7 +7,7 @@ const BusinessLayout = () => {
     <>
       <BusinessNavbar />
 
-      <main>
+      <main className="business-content">
         <Outlet />
       </main>
     </>

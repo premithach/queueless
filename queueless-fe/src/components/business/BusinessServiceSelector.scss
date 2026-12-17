@@ -25,7 +25,7 @@
 
   &__description {
     margin: 8px 0 0;
-    color: #777;
+    color: #596273;
     font-size: 14px;
   }
 
@@ -38,7 +38,7 @@
     border: 1px solid #bfdbfe;
     border-radius: 999px;
     background: #eff6ff;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
@@ -104,17 +104,17 @@
       box-shadow 0.2s ease;
 
     &:hover {
-      border-color: #9ca3af;
+      border-color: #596273;
     }
 
     &:focus {
       outline: none;
-      border-color: #2563eb;
+      border-color: #1d4ed8;
       box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
     }
 
     &--open {
-      border-color: #2563eb;
+      border-color: #1d4ed8;
       box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
     }
   }
@@ -129,7 +129,7 @@
 
   &__arrow {
     margin-left: 12px;
-    color: #6b7280;
+    color: #596273;
     font-size: 10px;
   }
 
@@ -182,7 +182,7 @@
     justify-content: center;
     width: 24px;
     flex-shrink: 0;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 15px;
     font-weight: 700;
   }
@@ -204,7 +204,7 @@
 
     small {
       flex-shrink: 0;
-      color: #888;
+      color: #596273;
       font-size: 12px;
     }
   }

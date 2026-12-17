@@ -196,18 +196,19 @@
     padding: 12px;
     border: 0;
     border-radius: 8px;
-    background: #ef4444;
+    background: #b91c1c;
     color: #fff;
     cursor: pointer;
     font-weight: 600;
 
     &:hover:not(:disabled) {
-      opacity: 0.9;
+      background: #991b1b;
     }
 
     &:disabled {
       cursor: not-allowed;
-      opacity: 0.6;
+      background: #e5e7eb;
+      color: #4b5563;
     }
   }
 
@@ -298,7 +299,7 @@
     align-items: center;
     gap: 8px;
     margin-top: 16px;
-    color: #15803d;
+    color: #166534;
     font-size: 13px;
     font-weight: 600;
   }
@@ -311,7 +312,7 @@
   }
 
   &__live span:last-child {
-    color: #888;
+    color: #596273;
     font-weight: 400;
   }
 }

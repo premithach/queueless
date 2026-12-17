@@ -75,15 +75,18 @@
 
       &:disabled {
         cursor: not-allowed;
-        opacity: 0.6;
+        background: #e5e7eb;
+        color: #4b5563;
       }
     }
 
     .pause-button {
+      color: #111827;
       background: #f59e0b;
     }
 
     .resume-button {
+      color: #111827;
       background: #22c55e;
     }
 
@@ -155,20 +158,24 @@
 
         &:disabled {
           cursor: not-allowed;
-          opacity: 0.6;
+          background: #e5e7eb;
+          color: #4b5563;
         }
       }
 
       .complete-button {
+        color: #111827;
         background: #22c55e;
       }
 
       .skip-button {
+        color: #111827;
         background: #f59e0b;
       }
 
       .cancel-button {
-        background: #ef4444;
+        background: #b91c1c;
+        color: #fff;
       }
     }
   }

@@ -54,14 +54,21 @@ body {
   margin: 0;
 }
 
-/* Customer cards and loading panels use light surfaces in both system themes. */
-.customer-content {
+/* Account cards and loading panels use light surfaces in both system themes. */
+.customer-content,
+.business-content {
   --text-h: #111827;
   --text: #374151;
   color-scheme: light;
   color: var(--text);
   background: #fff;
   flex: 1;
+}
+
+.customer-content ::placeholder,
+.business-content ::placeholder {
+  color: #596273;
+  opacity: 1;
 }
 
 #root {

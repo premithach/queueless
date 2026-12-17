@@ -28,7 +28,7 @@
     flex-shrink: 0;
     border-radius: 14px;
     background: #eef2ff;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 28px;
     font-weight: 700;
   }
@@ -100,7 +100,7 @@
     flex-shrink: 0;
     border-radius: 50%;
     background: #dbeafe;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 22px;
     font-weight: 700;
   }
@@ -244,7 +244,7 @@
     flex-shrink: 0;
     border-radius: 50%;
     background: #dcfce7;
-    color: #15803d;
+    color: #166534;
     font-size: 16px;
     font-weight: 700;
   }
@@ -264,7 +264,7 @@
 
   &__info span {
     display: inline-block;
-    color: #15803d;
+    color: #166534;
     font-size: 12px;
     font-weight: 600;
   }
@@ -275,7 +275,7 @@
     border: 1px solid #2563eb;
     border-radius: 8px;
     background: #fff;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -398,7 +398,7 @@
     }
 
     span {
-      color: #888;
+      color: #596273;
       font-size: 14px;
     }
   }
@@ -425,20 +425,20 @@
     font-weight: 600;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, .service-card__join-button--joined) {
       background: #1d4ed8;
     }
 
     &:disabled {
-      background: #d1d5db;
-      color: #6b7280;
+      background: #e5e7eb;
+      color: #4b5563;
       cursor: not-allowed;
     }
 
     &--joined {
       border: 1px solid #bfdbfe;
       background: #eff6ff;
-      color: #2563eb;
+      color: #1d4ed8;
 
       &:hover {
         background: #dbeafe;
@@ -471,7 +471,7 @@
 
   p {
     margin: 4px 0 0;
-    color: #777;
+    color: #596273;
     font-size: 13px;
   }
 
@@ -488,7 +488,7 @@
   }
 
   &--open {
-    color: #15803d;
+    color: #166534;
 
     .queue-status__dot {
       background: #22c55e;
@@ -496,7 +496,7 @@
   }
 
   &--paused {
-    color: #b45309;
+    color: #92400e;
 
     .queue-status__dot {
       background: #f59e0b;
@@ -504,7 +504,7 @@
   }
 
   &--unavailable {
-    color: #6b7280;
+    color: #596273;
 
     .queue-status__dot {
       background: #9ca3af;
@@ -517,7 +517,7 @@
    ========================================================= */
 
 .queue-unavailable {
-  color: #999;
+  color: #596273;
   font-size: 13px;
 }
 

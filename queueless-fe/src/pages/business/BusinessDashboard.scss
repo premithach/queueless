@@ -66,7 +66,7 @@
   .dashboard-queue-status--open {
     border-color: #bbf7d0;
     background: #f0fdf4;
-    color: #15803d;
+    color: #166534;
   }
 
   .dashboard-queue-status--open .status-dot {
@@ -76,7 +76,7 @@
   .dashboard-queue-status--paused {
     border-color: #fde68a;
     background: #fffbeb;
-    color: #b45309;
+    color: #92400e;
   }
 
   .dashboard-queue-status--paused .status-dot {
@@ -86,7 +86,7 @@
   .dashboard-queue-status--closed {
     border-color: #e5e7eb;
     background: #f9fafb;
-    color: #6b7280;
+    color: #596273;
   }
 
   .dashboard-queue-status--closed .status-dot {
@@ -117,7 +117,7 @@
     cursor: pointer;
 
     &:focus {
-      border-color: #2563eb;
+      border-color: #1d4ed8;
       box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
     }
   }
@@ -141,7 +141,7 @@
     margin: 0 auto 16px;
     border-radius: 14px;
     background: #eef2ff;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 20px;
     font-weight: 700;
   }
@@ -237,7 +237,7 @@
   .stat-description {
     display: block;
     margin-top: 8px;
-    color: #9ca3af;
+    color: #596273;
     font-size: 12px;
     line-height: 1.4;
   }
@@ -247,7 +247,7 @@
     background: #f8fbff;
 
     .stat-value {
-      color: #2563eb;
+      color: #1d4ed8;
     }
   }
 
@@ -256,7 +256,7 @@
     background: #f8fff9;
 
     .stat-value {
-      color: #15803d;
+      color: #166534;
     }
   }
 
@@ -265,7 +265,7 @@
     background: #fffafa;
 
     .stat-value {
-      color: #dc2626;
+      color: #b91c1c;
     }
   }
 
@@ -350,7 +350,7 @@
   .current-customer__info span {
     display: block;
     margin-top: 6px;
-    color: #9ca3af;
+    color: #596273;
     font-size: 12px;
   }
 
@@ -391,7 +391,7 @@
   }
 
   .performance-row small {
-    color: #9ca3af;
+    color: #596273;
     font-size: 12px;
   }
 
@@ -474,7 +474,7 @@
   }
 
   .waiting-item__info span {
-    color: #9ca3af;
+    color: #596273;
     font-size: 12px;
   }
 
@@ -483,7 +483,7 @@
     padding: 5px 9px;
     border-radius: 999px;
     background: #f0fdf4;
-    color: #15803d;
+    color: #166534;
     font-size: 11px;
     font-weight: 700;
   }
@@ -495,7 +495,7 @@
     border: 1px solid #dbeafe;
     border-radius: 8px;
     background: #fff;
-    color: #2563eb;
+    color: #1d4ed8;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -524,7 +524,7 @@
     margin: 0 auto 12px;
     border-radius: 50%;
     background: #f3f4f6;
-    color: #6b7280;
+    color: #596273;
     font-size: 18px;
     font-weight: 700;
   }
@@ -537,7 +537,7 @@
 
   .empty-state p {
     margin: 0;
-    color: #888;
+    color: #596273;
     font-size: 13px;
   }
 
